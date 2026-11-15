@@ -1,5 +1,4 @@
-﻿using Dawnsbury;
-using Dawnsbury.Audio;
+﻿using Dawnsbury.Audio;
 using Dawnsbury.Auxiliary;
 using Dawnsbury.Core;
 using Dawnsbury.Core.Animations;
@@ -11,6 +10,7 @@ using Dawnsbury.Core.CharacterBuilder.FeatsDb.Common;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.Spellbook;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.TrueFeatDb.Archetypes;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.TrueFeatDb.Archetypes.Multiclass;
+using Dawnsbury.Core.CharacterBuilder.FeatsDb.TrueFeatDb.Specific;
 using Dawnsbury.Core.CharacterBuilder.Selections.Options;
 using Dawnsbury.Core.CharacterBuilder.Spellcasting;
 using Dawnsbury.Core.CombatActions;
@@ -23,14 +23,12 @@ using Dawnsbury.Core.Mechanics.Core;
 using Dawnsbury.Core.Mechanics.Damage;
 using Dawnsbury.Core.Mechanics.Enumerations;
 using Dawnsbury.Core.Mechanics.ReactiveAttacks;
-using Dawnsbury.Core.Mechanics.ReactiveAttacks;
 using Dawnsbury.Core.Mechanics.Targeting;
 using Dawnsbury.Core.Mechanics.Targeting.TargetingRequirements;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
 using Dawnsbury.Core.Possibilities;
 using Dawnsbury.Core.Roller;
-using Dawnsbury.Core.StatBlocks.Monsters.L5;
 using Dawnsbury.Core.Tiles;
 using Dawnsbury.Display;
 using Dawnsbury.Display.Illustrations;
@@ -39,7 +37,6 @@ using Dawnsbury.IO;
 using Dawnsbury.Modding;
 using Microsoft.Xna.Framework;
 using System.Text;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Necromancer
 {
@@ -124,6 +121,8 @@ namespace Necromancer
             var conjurerOfCorpsesFeat = ModManager.RegisterFeatName("NecromancerConjurerOfCorpses", "Conjurer of Corpses");
             var corruptedGroundFeat = ModManager.RegisterFeatName("NecromancerCorruptedGround", "Corrupted Ground");
             var drainingStrikeFeat = ModManager.RegisterFeatName("NecromancerDrainingStrike", "Draining Strike");
+            var enhancedFamiliarFeat = ModManager.RegisterFeatName("NecromancerEnhancedFamiliar", "Enhanced Familiar");
+            var familiarFeat = ModManager.RegisterFeatName("NecromancerFamiliar", "Familiar");
             var ghostlyStrideFeat = ModManager.RegisterFeatName("NecromancerGhostlyStride", "Ghostly Stride");
             var hallowedEarthFeat = ModManager.RegisterFeatName("NecromancerHallowedEarth", "Hallowed Earth");
             var marchOfTheDeadFeat = ModManager.RegisterFeatName("NecromancerMarchOfTheDead", "March of the Dead");
@@ -281,7 +280,7 @@ namespace Necromancer
                             return CheckResult.CriticalSuccess;
                         }
                     });
-
+                    
                     creature.AddQEffect(new("Inevitable Return", "When an enemy within 30 feet dies, you can use your reaction to raise it as a thrall. This thrall is the same size as the triggering creature.")
                     {
                         StateCheck = (inevitableReturnEffect) =>
@@ -573,128 +572,131 @@ namespace Necromancer
             #endregion
 
             #region Level 1 Feats
+            
+            //Dawnsbury.Core.CharacterBuilder.Feats.FeatGroup
+            yield return Familiars.CreateFamiliarFeat(familiarFeat, [NecromancerTrait, Trait.Rebalanced]);
 
             yield return new TrueFeat(theHallowedDeadFeat, 1, "While many necromancers seek unholy and perverse power, you have dedicated yourself to the practice of necromancy to stop the creation of permanent undead and the corruption of souls.", "Strikes your thralls make deal 1 additional good damage. This additional good damage increases to 2 at 10th level.", [NecromancerTrait, Trait.ClassFeat])
-            .WithIllustration(IllustrationName.Good)
-            .WithPrerequisite((values) => values.HasFeat(theUnholyDeadFeat) ? false : true, "Your thralls must not be unholy.")
-            .WithOnCreature((Creature creature) =>
-            {
-                creature.AddQEffect(new("The Hallowed Dead", $"Strikes your thralls make deal {(creature.Level >= 10 ? 2 : 1)} additional good damage")
+                .WithIllustration(IllustrationName.Good)
+                .WithPrerequisite((values) => values.HasFeat(theUnholyDeadFeat) ? false : true, "Your thralls must not be unholy.")
+                .WithOnCreature((Creature creature) =>
                 {
-                    Tag = new NecromancerBenefitToThralls(async (necromancer, thrall) =>
+                    creature.AddQEffect(new("The Hallowed Dead", $"Strikes your thralls make deal {(creature.Level >= 10 ? 2 : 1)} additional good damage")
                     {
-                        thrall.AddQEffect(new()
+                        Tag = new NecromancerBenefitToThralls(async (necromancer, thrall) =>
                         {
-                            Source = necromancer,
-                            AddExtraKindedDamageOnStrike = (_, _) => new(DiceFormula.FromText($"{(creature.Level >= 10 ? 2 : 1)}"), DamageKind.Good)
-                        });
-                    })
+                            thrall.AddQEffect(new()
+                            {
+                                Source = necromancer,
+                                AddExtraKindedDamageOnStrike = (_, _) => new(DiceFormula.FromText($"{(creature.Level >= 10 ? 2 : 1)}"), DamageKind.Good)
+                            });
+                        })
+                    });
                 });
-            });
 
             yield return new TrueFeat(theUnholyDeadFeat, 1, "You have turned your necromancy against the divine powers that seek to stop you from achieving your unholy goals.", "Strikes your thralls make deal 1 additional evil damage. This additional good damage increases to 2 at 10th level.", [NecromancerTrait, Trait.ClassFeat])
-            .WithIllustration(IllustrationName.Evil)
-            .WithPrerequisite((values) => values.HasFeat(theHallowedDeadFeat) ? false : true, "Your thralls must not be hallowed.")
-            .WithOnCreature((Creature creature) =>
-            {
-                creature.AddQEffect(new("The Unholy Dead", $"Strikes your thralls make deal {(creature.Level >= 10 ? 2 : 1)} additional evil damage")
+                .WithIllustration(IllustrationName.Evil)
+                .WithPrerequisite((values) => values.HasFeat(theHallowedDeadFeat) ? false : true, "Your thralls must not be hallowed.")
+                .WithOnCreature((Creature creature) =>
                 {
-                    Tag = new NecromancerBenefitToThralls(async (necromancer, thrall) =>
+                    creature.AddQEffect(new("The Unholy Dead", $"Strikes your thralls make deal {(creature.Level >= 10 ? 2 : 1)} additional evil damage")
                     {
-                        thrall.AddQEffect(new()
+                        Tag = new NecromancerBenefitToThralls(async (necromancer, thrall) =>
                         {
-                            Source = necromancer,
-                            AddExtraKindedDamageOnStrike = (_, _) => new(DiceFormula.FromText($"{(creature.Level >= 10 ? 2 : 1)}"), DamageKind.Evil)
-                        });
-                    })
+                            thrall.AddQEffect(new()
+                            {
+                                Source = necromancer,
+                                AddExtraKindedDamageOnStrike = (_, _) => new(DiceFormula.FromText($"{(creature.Level >= 10 ? 2 : 1)}"), DamageKind.Evil)
+                            });
+                        })
+                    });
                 });
-            });
 
             yield return new TrueFeat(reachOfTheDeadFeat, 1, "You have turned your necromancy against the divine powers that seek to stop you from achieving your unholy goals.", "Strikes your thralls make deal 1 additional evil damage. This additional good damage increases to 2 at 10th level.", [NecromancerTrait, Trait.Metamagic, Trait.Concentrate, Trait.ClassFeat])
-            .WithActionCost(0)
-            .WithIllustration(IllustrationName.MetamagicReach)
-            .WithOnCreature((Creature creature) =>
-            {
-                creature.AddQEffect(new("Reach of the Dead", $"You can destroy a thrall to have a spell originate from that thrall's space.")
+                .WithActionCost(0)
+                .WithIllustration(IllustrationName.MetamagicReach)
+                .WithOnCreature((Creature creature) =>
                 {
-                    MetamagicProvider = new MetamagicProvider("Reach of the Dead", IllustrationName.MetamagicReach, attachedToSpell: false, delegate (CombatAction combatAction)
+                    creature.AddQEffect(new("Reach of the Dead", $"You can destroy a thrall to have a spell originate from that thrall's space.")
                     {
-                        Target? originalTarget = null;
-
-                        if (combatAction.Target is CreatureTarget creatureTarget)
+                        MetamagicProvider = new MetamagicProvider("Reach of the Dead", IllustrationName.MetamagicReach, attachedToSpell: false, delegate (CombatAction combatAction)
                         {
-                            if (creatureTarget.RangeKind != RangeKind.Ranged)
+                            Target? originalTarget = null;
+
+                            if (combatAction.Target is CreatureTarget creatureTarget)
+                            {
+                                if (creatureTarget.RangeKind != RangeKind.Ranged)
+                                {
+                                    return null;
+                                }
+
+                                originalTarget = creatureTarget;
+                            }
+                            else if (combatAction.Target is BurstAreaTarget burstTarget)
+                            {
+                                originalTarget = burstTarget;
+                            }
+
+                            if (originalTarget == null)
                             {
                                 return null;
                             }
 
-                            originalTarget = creatureTarget;
-                        }
-                        else if (combatAction.Target is BurstAreaTarget burstTarget)
-                        {
-                            originalTarget = burstTarget;
-                        }
+                            var duplicateSpell = Spell.DuplicateSpell(combatAction).CombatActionSpell;
+                            duplicateSpell.Target = CreateThrallTarget(12);
+                            duplicateSpell.EffectOnChosenTargets = null;
+                            duplicateSpell.EffectOnChosenTargetsBeforeRolls = null;
+                            duplicateSpell.EffectOnOneTarget = null;
+                            duplicateSpell.WithSavingThrow(null);
+                            duplicateSpell.Traits.Remove(Trait.Mental);
 
-                        if (originalTarget == null)
-                        {
-                            return null;
-                        }
+                            duplicateSpell.Tag = Spell.DuplicateSpell(combatAction).CombatActionSpell;
 
-                        var duplicateSpell = Spell.DuplicateSpell(combatAction).CombatActionSpell;
-                        duplicateSpell.Target = CreateThrallTarget(12);
-                        duplicateSpell.EffectOnChosenTargets = null;
-                        duplicateSpell.EffectOnChosenTargetsBeforeRolls = null;
-                        duplicateSpell.EffectOnOneTarget = null;
-                        duplicateSpell.WithSavingThrow(null);
-                        duplicateSpell.Traits.Remove(Trait.Mental);
-
-                        duplicateSpell.Tag = Spell.DuplicateSpell(combatAction).CombatActionSpell;
-
-                        duplicateSpell.EffectOnOneTarget = async (action, user, target, _) =>
-                        {
-                            if (action.SpellcastingSource == null)
+                            duplicateSpell.EffectOnOneTarget = async (action, user, target, _) =>
                             {
-                                return;
-                            }
-
-                            target.Spellcasting = new(target);
-                            target.Spellcasting.Sources.Add(new(target.Spellcasting, SpellcastingKind.Prepared, Ability.Intelligence, Trait.Occult, NecromancerTrait));
-                            target.WithSpellProficiencyBasedOnSpellAttack(action.SpellcastingSource.GetSpellAttack(), Ability.Intelligence);
-
-                            if (action.Tag is CombatAction spell)
-                            {
-                                spell.Owner = target;
-                                spell.ActionCost = 0;
-                                spell.Traits.Add(Trait.DoesNotProvoke);
-
-                                var priorEffects = target.QEffects.ToList();
-
-                                if (await target.Battle.GameLoop.FullCast(spell))
+                                if (action.SpellcastingSource == null)
                                 {
-                                    var newEffects = target.QEffects.Where(effect => !priorEffects.Contains(effect));
+                                    return;
+                                }
 
-                                    foreach (var newEffect in newEffects)
+                                target.Spellcasting = new(target);
+                                target.Spellcasting.Sources.Add(new(target.Spellcasting, SpellcastingKind.Prepared, Ability.Intelligence, Trait.Occult, NecromancerTrait));
+                                target.WithSpellProficiencyBasedOnSpellAttack(action.SpellcastingSource.GetSpellAttack(), Ability.Intelligence);
+
+                                if (action.Tag is CombatAction spell)
+                                {
+                                    spell.Owner = target;
+                                    spell.ActionCost = 0;
+                                    spell.Traits.Add(Trait.DoesNotProvoke);
+
+                                    var priorEffects = target.QEffects.ToList();
+
+                                    if (await target.Battle.GameLoop.FullCast(spell))
                                     {
-                                        newEffect.Owner = user;
-                                        user.AddQEffect(newEffect);
-                                    }
+                                        var newEffects = target.QEffects.Where(effect => !priorEffects.Contains(effect));
 
-                                    spell.Owner = user;
-                                    await KillThrall(target);
+                                        foreach (var newEffect in newEffects)
+                                        {
+                                            newEffect.Owner = user;
+                                            user.AddQEffect(newEffect);
+                                        }
+
+                                        spell.Owner = user;
+                                        await KillThrall(target);
+                                    }
+                                    else
+                                    {
+                                        user.Actions.RevertExpendingOfResources(action.ActionCost, spell);
+                                    }
                                 }
-                                else
-                                {
-                                    user.Actions.RevertExpendingOfResources(action.ActionCost, spell);
-                                }
-                            }
-                        };
+                            };
 
                         
 
-                        return duplicateSpell;
-                    })
+                            return duplicateSpell;
+                        })
+                    });
                 });
-            });
 
             yield return new TrueFeat(widespreadFascinationFeat, 1, "You are not content to restrict yourself to one field. Instead, you've studied a wider range of necromantic magic to better expand your horizons and explore your unscrupulous fascinations.", "You learn the grave spell for a grim fascination other than yours. You must have access to that fascination. Access can be gained from independent study or sought-out tutelage.\r\n", [NecromancerTrait, Trait.ClassFeat], new List<Feat>
             {
@@ -794,6 +796,16 @@ namespace Necromancer
                         },
                         PreventTakingAction = (CombatAction action) => action.Name == "Draining Strike" && GetAllThralls(action.Owner).Find((c) => c.DistanceTo(action.Owner) <= 2 || action.Owner.Battle.AllCreatures.Any((c2) => c2.EnemyOf(action.Owner) && c2.DistanceTo(c) <= 2)) == null ? "You must have a thrall within 10 feet of you or an enemy." : null
                     });
+                });
+
+            yield return new TrueFeat(enhancedFamiliarFeat, 2, "You infuse your familiar with additional magical energy.", "You can select two additional familiar abilities each day.", [NecromancerTrait, Trait.ClassFeat])
+                .WithPrerequisite(familiarFeat, "Familiar")
+                .WithOnSheet(delegate (CalculatedCharacterSheetValues values)
+                {
+                    if (values.Tags.TryGetValue("CombatFamiliar", out object value) && value is FamiliarTag familiarTag)
+                    {
+                        familiarTag.FamiliarAbilities += 2;
+                    }
                 });
 
             yield return new TrueFeat(muscleBarrierFeat, 2, "You create an extra thick layer of muscle to protect your target.", "You gain the {i}muscle barrier{/i} focus spell and a focus pool of 1 Focus Point.", [NecromancerTrait, Trait.ClassFeat])
