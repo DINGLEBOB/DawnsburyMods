@@ -574,7 +574,7 @@ namespace Necromancer
             #region Level 1 Feats
             
             //Dawnsbury.Core.CharacterBuilder.Feats.FeatGroup
-            yield return Familiars.CreateFamiliarFeat(familiarFeat, [NecromancerTrait, Trait.Rebalanced]);
+            yield return Familiars.CreateFamiliarFeat(familiarFeat, [NecromancerTrait, Trait.ClassFeat, Trait.Rebalanced]);
 
             yield return new TrueFeat(theHallowedDeadFeat, 1, "While many necromancers seek unholy and perverse power, you have dedicated yourself to the practice of necromancy to stop the creation of permanent undead and the corruption of souls.", "Strikes your thralls make deal 1 additional good damage. This additional good damage increases to 2 at 10th level.", [NecromancerTrait, Trait.ClassFeat])
                 .WithIllustration(IllustrationName.Good)
