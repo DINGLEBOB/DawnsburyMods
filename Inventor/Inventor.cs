@@ -127,11 +127,13 @@ namespace Inventor
 
             var advancedConstructCompanionFeat = ModManager.RegisterFeatName("InventorAdvancedConstructCompanion", "Advanced Construct Companion");
             var constructCompanionFeat = ModManager.RegisterFeatName("InventorConstructCompanion", "Construct Companion");
+            var electrifyArmorFeat = ModManager.RegisterFeatName("InventorElectrifyArmor", "Electrify Armor");
             var explosiveLeapFeat = ModManager.RegisterFeatName("InventorExplosiveLeap", "Explosive Leap");
             var flingAcidFeat = ModManager.RegisterFeatName("InventorFlingAcid", "Fling Acid");
             var flyingShieldFeat = ModManager.RegisterFeatName("InventorFlyingShield", "Flying Shield");
             var gigatonStrikeFeat = ModManager.RegisterFeatName("InventorGigatonStrike", "Gigaton Strike");
             var incredibleConstructCompanionFeat = ModManager.RegisterFeatName("InventorIncredibleConstructCompanion", "Incredible Construct Companion");
+            var lockOnFeat = ModManager.RegisterFeatName("InventorLockOn", "Lock On");
             var manifoldModificationsFeat = ModManager.RegisterFeatName("InventorManifoldModifications", "Manifold Modifications");
             var modifiedShieldFeat = ModManager.RegisterFeatName("InventorModifiedShield", "Modified Shield");
             var megatonStrikeFeat = ModManager.RegisterFeatName("InventorMegatonStrike", "Megaton Strike");
@@ -1116,7 +1118,7 @@ namespace Inventor
             });
 
             yield return new Feat(incredibleResistanceFeat, "You’ve improved upon your breakthrough modification’s ability to resist damage.", "Increase the resistance you gain from dense plating, layered mesh, and tensile absorbtion to be equal to your level, instead of half your level.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
-                .WithPrerequisite(value => value.HasFeat(densePlatingFeat) || value.HasFeat(layeredMeshFeat) || value.HasFeat(tensileAbsorptionFeat), "You must have the dense plating, layered mesh, and tensile absorbtion modification.")
+                .WithPrerequisite(value => value.HasFeat(densePlatingFeat) || value.HasFeat(layeredMeshFeat) || value.HasFeat(tensileAbsorptionFeat), "You must have the Dense Plating, Layered Mesh, or Tensile Absorbtion modification.")
                 .WithOnCreature(delegate (Creature creature)
                 {
                     if (creature.HasFeat(densePlatingFeat))
@@ -1254,7 +1256,7 @@ namespace Inventor
                 });
 
             yield return new Feat(physicalProtectionsFeat, "Your armor has so many adjustments and precautions that it can guard against all physical damage.", "You gain resistance to all physical damage (bludgeoning, piercing, and slashing damage, as well as persistent bleed damage) equal to half your level.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
-                .WithPrerequisite(value => value.HasFeat(densePlatingFeat) || value.HasFeat(layeredMeshFeat) || value.HasFeat(tensileAbsorptionFeat), "You must have the dense plating, layered mesh, and tensile absorbtion modification.")
+                .WithPrerequisite(value => value.HasFeat(densePlatingFeat) || value.HasFeat(layeredMeshFeat) || value.HasFeat(tensileAbsorptionFeat), "You must have the Dense Plating, Layered Mesh, or Tensile Absorbtion modification.")
                 .WithOnCreature(delegate (Creature creature)
                 {
                     creature.AddQEffect(QEffect.DamageResistance(DamageKind.Bleed, creature.Level / 2));
@@ -1550,7 +1552,7 @@ namespace Inventor
 
             #region Level 2 Feats
 
-            yield return new TrueFeat(flingAcidFeat, 2, "Your innovation generates an acidic goo.", "You fling acidic goo at an enemy in 30 feet. The target takes 1d6 acid damage plus 1d6 bludgeoning damage, with a basic Reflex save. Enemies that fail take 1d4 persistent acid damage. The initial acid and bludgeoning damage each increase by 1d6 at 3rd level and every odd level thereafter.\n\n{b}Special{/b} If your innovation is a minion, it can take this action rather than you.", [Trait.Acid, InventorTrait, Trait.Manipulate, UnstableTrait, Trait.ClassFeat])
+            yield return new TrueFeat(flingAcidFeat, 2, "Your innovation generates an acidic goo.", "You fling acidic goo at an enemy in 30 feet. The target takes 1d6 acid damage plus 1d6 bludgeoning damage, with a basic Reflex save. Enemies that fail take 1d4 persistent acid damage. The initial acid and bludgeoning damage each increase by 1d6 at 3rd level and every odd level thereafter.\n\n{b}Special{/b} If your innovation is a minion, it can take this action rather than you.", [Trait.Acid, InventorTrait, Trait.Manipulate, UnstableTrait, Trait.ClassFeat, Trait.Homebrew])
             .WithActionCost(2)
             .WithOnCreature(delegate (Creature creature)
             {
@@ -1627,7 +1629,7 @@ namespace Inventor
                 };
             });
 
-            yield return new TrueFeat(modifiedShieldFeat, 2, "You've added blades to your shield, turning it into a weapon and improving its defenses.", "Shields you hold at the start of combat have +2 hardness and the versatile slashing trait.", [InventorTrait, Trait.ClassFeat], null).WithOnCreature(delegate (Creature creature)
+            yield return new TrueFeat(modifiedShieldFeat, 2, "You've added blades to your shield, turning it into a weapon and improving its defenses.", "Shields you hold at the start of combat have +2 hardness and the versatile slashing trait.", [InventorTrait, Trait.ClassFeat, Trait.Homebrew], null).WithOnCreature(delegate (Creature creature)
             {
                 creature.AddQEffect(new("Modified Shield", "Shields you hold at the start of combat have +2 hardness and the versatile slashing trait. The additional hardness increases by 2 at level 7 and every 4 levels afterward.")
                 {
@@ -1740,7 +1742,8 @@ namespace Inventor
             + "\n- Proficiency rank for Perception and all saving throws increases to expert."
             + "\n- Proficiency ranks in Intimidation, Stealth, and Survival increase to trained. If the construct is your innovation and it was already trained in those skills from a modification, increase its proficiency rank in those skills to expert."
             + "\n\nEven if you don't use the Command a Construct Companion action, your construct companion can still use 1 action at the end of your turn to stride or strike.", [InventorTrait, Trait.ClassFeat])
-            .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(constructCompanionFeat), "You have created a Construct Companion.")
+            .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(constructCompanionFeat), "You must have created a construct companion.")
+            .WithPrerequisiteFeatName(constructCompanionFeat)
             .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
             {
                 sheet.RangerBenefitsToCompanion += (companion, ranger) =>
@@ -1831,9 +1834,9 @@ namespace Inventor
                     return;
                 }
 
-                if (!you.Actions.ActionHistoryThisTurn.Any((ac => ac.Name == "Command your Construct Companion" || ac.ActionId == ActionId.Delay)))
+                if (!you.Actions.ActionHistoryThisTurn.Any((ac => ac.Name == "Command your Construct Companion" || ac.Name == "Lock On" || ac.ActionId == ActionId.Delay)))
                 {
-                    you.Occupies.Overhead("Advanced Companion.", Color.Green);
+                    you.Overhead("Advanced Companion.", Color.Green);
                     animalCompanion.Actions.ResetToFull();
                     animalCompanion.Actions.UseUpActions(1, ActionDisplayStyle.Summoned);
 
@@ -1847,9 +1850,10 @@ namespace Inventor
                 }
             });
 
-            yield return new TrueFeat(flyingShieldFeat, 4, "You've outfitted your shield with propellers or rockets, allowing it to fly around the battlefield.", "Your shield flies out of your hand to protect an ally within 30 feet, giving them a +2 circumstance bonus to AC. The shield returns to your hand at the start of your next turn, falling at your feet if your hands are occupied.", [InventorTrait, Trait.ClassFeat])
+            yield return new TrueFeat(flyingShieldFeat, 4, "You've outfitted your shield with propellers or rockets, allowing it to fly around the battlefield.", "Your shield flies out of your hand to protect an ally within 30 feet, giving them a +2 circumstance bonus to AC. The shield returns to your hand at the start of your next turn, falling at your feet if your hands are occupied.", [InventorTrait, Trait.ClassFeat, Trait.Homebrew])
             .WithActionCost(1)
             .WithPrerequisite((CalculatedCharacterSheetValues sheet) => !sheet.AllFeats.All((feat) => feat.FeatName != modifiedShieldFeat), "You must have the Modified Shield feat")
+            .WithPrerequisiteFeatName(modifiedShieldFeat)
             .WithOnCreature(delegate (Creature creature)
             {
                 creature.AddQEffect(new()
@@ -2052,7 +2056,7 @@ namespace Inventor
             });
 
             yield return new TrueFeat(soaringArmorFeat, 4, "Whether through a release of jets of flame, propeller blades, sonic bursts, streamlined aerodynamic structure, electromagnetic fields, or some combination of the above, you've managed to free your innovation from the bonds of gravity!", "You gain a fly Speed equal to your land Speed.", [InventorTrait, Trait.ClassFeat])
-            .WithPrerequisite((sheet) => sheet.HasFeat(armorInnovationFeatName) || sheet.HasFeat(armorInnovationArchetypeFeatName), "You have an armor innovation.")
+            .WithPrerequisite((sheet) => sheet.HasFeat(armorInnovationFeatName) || sheet.HasFeat(armorInnovationArchetypeFeatName), "You must have an armor innovation.")
             .WithOnCreature(delegate (Creature creature)
             {
                 creature.AddQEffect(QEffect.Flying().WithExpirationNever());
@@ -2201,7 +2205,8 @@ namespace Inventor
             #region Level 8 Feats
 
             yield return new TrueFeat(gigatonStrikeFeat, 8, "When you use a full-power Megaton Strike, you can knock your foe back.", "When you succeed at your Strike while using an unstable Megaton Strike, your target must attempt a Fortitude save against your class DC.\n\n{b}Critical Success{/b} The creature is unaffected.\n{b}Success{/b} The creature is pushed back 5 feet.\n{b}Failure{/b} The creature is pushed back 10 feet.\n{b}Critical Failure{/b} The creature is pushed back 20 feet.\n\n{b}Special{/b} If your innovation is a minion, this benefit applies on its unstable Megaton Strikes.", [InventorTrait, Trait.ClassFeat])
-            .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(megatonStrikeFeat), "You have Megaton Strike.")
+            .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(megatonStrikeFeat), "You must have the Megaton Strike feat.")
+            .WithPrerequisiteFeatName(megatonStrikeFeat)
             .WithOnCreature(delegate (Creature creature)
             {
                 if (creature.HasFeat(constructInnovationFeatName) || creature.HasFeat(constructInnovationArchetypeFeatName))
@@ -2291,7 +2296,8 @@ namespace Inventor
             + "\n\n- Its Strength, Dexterity, Constitution, and Wisdom modifiers increase by 2."
             + "\n- It deals 2 additional damage with its unarmed attacks."
             + "\n- Its proficiency ranks in Athletics and Acrobatics increase to expert.", [InventorTrait, Trait.ClassFeat])
-            .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(advancedConstructCompanionFeat), "You have an advanced Construct Companion.")
+            .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(advancedConstructCompanionFeat), "You must have an advanced construct companion.")
+            .WithPrerequisiteFeatName(advancedConstructCompanionFeat)
             .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
             {
                 sheet.RangerBenefitsToCompanion += (companion, ranger) =>
@@ -2420,6 +2426,167 @@ namespace Inventor
                     }
                 });
             });
+
+            #endregion
+
+            #region Level 10 Feats
+
+            yield return new TrueFeat(electrifyArmorFeat, 10, "You electrify your armor to punish foes who dare to attack you.", "For 1 round, any creature that touches you, or that hits you with a melee unarmed attack or a non-reach melee weapon attack, takes 1d4 electricity damage.\n\nIf you have the revolutionary innovation class feature, the damage increases to 2d4.\n\n{b}Unstable Function{/b} You create an unstable chain reaction, sending countless sparks dancing across your armor. Add the unstable trait to Electrify Armor. The effects last for the rest of the encounter instead of 1 round, and the damage dice increase from d4s to d12s.", [InventorTrait, Trait.Manipulate, Trait.ClassFeat])
+                .WithActionCost(1)
+                .WithOnCreature((Creature creature) =>
+                {
+                    creature.AddQEffect(new()
+                    {
+                        ProvideMainAction = (QEffect qEffect) =>
+                        {
+                            var hasRevolutionaryBreakthrough = qEffect.Owner.Level >= 15 && qEffect.Owner.QEffects.All((effect) => effect.Name != "Inventor Dedication");
+
+                            return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ElectricArc, "Electrify Armor", [InventorTrait, Trait.Manipulate], $"For 1 round, any creature that touches you, or that hits you with a melee unarmed attack or a non-reach melee weapon attack, takes {(hasRevolutionaryBreakthrough ? 1: 2)}d4 electricity damage.", Target.Self().WithAdditionalRestriction((user) => user.QEffects.All((eff) => eff.Name != "Electrify Armor") ? null: "Your armor is already electrified."))
+                                .WithActionCost(1)
+                                .WithSoundEffect(SfxName.ElectricArc)
+                                .WithEffectOnSelf((user) =>
+                                {
+                                    user.AddQEffect(new("Electrify Armor", $"You deal {(hasRevolutionaryBreakthrough ? 1 : 2)}d4 electricity damage to creatures that hit you with a melee unarmed attack or a non-reach melee weapon attack.", ExpirationCondition.ExpiresAtStartOfYourTurn, user, IllustrationName.ElectricArc)
+                                    {
+                                        AfterYouAreTargeted = async (effect, action) =>
+                                        {
+                                            if (!action.HasTrait(Trait.Attack) && action.ActionId != ActionId.Disarm && action.ActionId != ActionId.Grapple && action.ActionId != ActionId.Trip && action.ActionId != ActionId.Shove)
+                                            {
+                                                return;
+                                            }
+
+                                            if (action.HasTrait(Trait.Attack) && action.Item != null && ((!action.Item.HasTrait(Trait.Unarmed) && action.Item.HasTrait(Trait.Reach)) || action.Item.HasTrait(Trait.Ranged)))
+                                            {
+                                                return;
+                                            }
+
+                                            await CommonSpellEffects.DealDirectDamage(null, DiceFormula.FromText($"{(hasRevolutionaryBreakthrough ? 1 : 2)}d4"), action.Owner, CheckResult.Failure, DamageKind.Electricity);
+
+                                        }
+                                    });
+                                });
+                        },
+                        ProvideActionIntoPossibilitySection = (QEffect qEffect, PossibilitySection possibilitySection) =>
+                        {
+                            if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
+                            {
+                                return null;
+                            }
+
+                            var hasRevolutionaryBreakthrough = qEffect.Owner.Level >= 15 && qEffect.Owner.QEffects.All((effect) => effect.Name != "Inventor Dedication");
+
+                            return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ElectricArc, "Electrify Armor (Unstable)", [InventorTrait, Trait.Manipulate, Trait.Basic], $"For the rest of the encounter, any creature that touches you, or that hits you with a melee unarmed attack or a non-reach melee weapon attack, takes {(hasRevolutionaryBreakthrough ? 1 : 2)}d12 electricity damage.", Target.Self().WithAdditionalRestriction((user) => user.QEffects.All((eff) => eff.Name != "Electrify Armor") ? null : "Your armor is already electrified."))
+                                .WithActionCost(1)
+                                .WithSoundEffect(SfxName.ElectricArc)
+                                .WithEffectOnSelf(async (user) =>
+                                {
+                                    user.AddQEffect(new("Electrify Armor", $"You deal {(hasRevolutionaryBreakthrough ? 1 : 2)}d12 electricity damage to creatures that hit you with a melee unarmed attack or a non-reach melee weapon attack.", ExpirationCondition.ExpiresAtStartOfYourTurn, user, IllustrationName.ElectricArc)
+                                    {
+                                        AfterYouAreTargeted = async (effect, action) =>
+                                        {
+                                            if (!action.HasTrait(Trait.Attack) && action.ActionId != ActionId.Disarm && action.ActionId != ActionId.Grapple && action.ActionId != ActionId.Trip && action.ActionId != ActionId.Shove)
+                                            {
+                                                return;
+                                            }
+
+                                            if (action.HasTrait(Trait.Attack) && action.Item != null && ((!action.Item.HasTrait(Trait.Unarmed) && action.Item.HasTrait(Trait.Reach)) || action.Item.HasTrait(Trait.Ranged)))
+                                            {
+                                                return;
+                                            }
+
+                                            await CommonSpellEffects.DealDirectDamage(null, DiceFormula.FromText($"{(hasRevolutionaryBreakthrough ? 1 : 2)}d12"), action.Owner, CheckResult.Failure, DamageKind.Electricity);
+
+                                        }
+                                    });
+
+
+                                    await MakeUnstableCheck(user);
+
+                                })).WithPossibilityGroup("Unstable");
+                        }
+                    });
+                });
+
+            yield return new TrueFeat(lockOnFeat, 10, "Aha! You lock on to your enemy’s weak point to assist your construct companion in destroying it.", "Designate an enemy you can see, then Command your construct. Your construct gaint a +2 circumstance bonus to attack rolls against the designated enemy until the end of the turn. If your construct is your innovation, you can use 3 actions to increase the bonus to a +3 circumstance bonus, or a +4 circumstance bonus if you’re legendary in Crafting, and your construct can act as though you used two actions to command it.", [InventorTrait, Trait.ClassFeat])
+                .WithActionCost(-4)
+                .WithPrerequisite((values) => values.AllFeatNames.Contains(constructCompanionFeat), "You must have created a construct companion.")
+                .WithPrerequisiteFeatName(constructCompanionFeat)
+                .WithOnCreature((Creature creature) =>
+                {
+                    creature.AddQEffect(new()
+                    {
+                        ProvideActionIntoPossibilitySection = (QEffect lockOnEffect, PossibilitySection section) =>
+                        {
+                            var user = lockOnEffect.Owner;
+
+                            if (section.PossibilitySectionId != PossibilitySectionId.MainActions || !user.HasFeat(constructInnovationFeatName) || !lockOnEffect.Owner.QEffects.All((effect) => effect.Name != "Inventor Dedication"))
+                            {
+                                return null;
+                            }
+
+                            var animalCompanion = GetConstructCompanion(user);
+
+                            if (animalCompanion == null || animalCompanion.HP <= 0)
+                            {
+                                return null;
+                            }
+
+                            return new SubmenuPossibility(IllustrationName.TrueStrike, "Lock On")
+                            {
+                                Subsections =
+                                {
+                                    new PossibilitySection("Lock On")
+                                    {
+                                        Possibilities =
+                                        {
+                                            (ActionPossibility)new CombatAction(user, IllustrationName.Action, "Lock On", [InventorTrait, Trait.Auditory, Trait.Basic], "Designate an enemy you can see, then Command your construct to take 2 actions. Your construct gains a +2 circumstance bonus to attack rolls against the designated enemy until the end of the turn.", Target.Ranged(100).WithAdditionalConditionOnTargetCreature((user, _) => GetConstructCompanion(user) == null ? Usability.NotUsable("Your construct is gone.") : (GetConstructCompanion(user)!.Actions.ActionHistoryThisTurn.Count != 0 ? Usability.NotUsable("You already commanded your construct companion this turn.") : Usability.Usable)))
+                                            {
+                                                Illustration = IllustrationName.TwoActions,
+                                                ShortDescription = "Command your construct to attack an enemy, granting it a +2 circumstance bonus to attack rolls against the target. Take 3 actions as your construct companion."
+                                            }
+                                            .WithActionCost(2)
+                                            .WithEffectOnEachTarget(async (action, user2, target, _) =>
+                                            {
+                                                await ExecuteLockOn(action, user2, target);
+                                            }),
+                                            (ActionPossibility)new CombatAction(user, IllustrationName.TwoActions, "Lock On", [InventorTrait, Trait.Auditory, Trait.Basic], "Designate an enemy you can see, then Command your construct to take 3 actions. Your construct gains a +" + (user.HasFeat(FeatName.LegendaryCrafting) ? 4 : 3) + "  circumstance bonus to attack rolls against the designated enemy until the end of the turn.", Target.Ranged(100).WithAdditionalConditionOnTargetCreature((user, _) => GetConstructCompanion(user) == null ? Usability.NotUsable("Your construct is gone.") : (GetConstructCompanion(user)!.Actions.ActionHistoryThisTurn.Count != 0 ? Usability.NotUsable("You already commanded your construct companion this turn.") : Usability.Usable)))
+                                            {
+                                                Illustration = IllustrationName.ThreeActions,
+                                                ShortDescription = "Command your construct to attack an enemy, granting it a +" + (user.HasFeat(FeatName.LegendaryCrafting) ? 4 : 3) + " circumstance bonus to attack rolls against the target. Take 3 actions as your construct companion.",
+                                            }
+                                            .WithActionCost(3)
+                                            .WithEffectOnEachTarget(async (action, user2, target, _) =>
+                                            {
+                                                await ExecuteLockOn(action, user2, target);
+                                            })
+                                        }
+                                    }
+                                }
+                            };
+                        },
+                        ProvideMainAction = (QEffect qEffect) =>
+                        {
+                            if (qEffect.Owner.HasFeat(constructInnovationFeatName))
+                            {
+                                return null;
+                            }
+
+                            var animalCompanion = GetConstructCompanion(qEffect.Owner);
+
+                            if (animalCompanion == null || animalCompanion.HP <= 0)
+                            {
+                                return null;
+                            }
+
+                            return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.TrueStrike, "Lock On", [InventorTrait, Trait.Auditory, Trait.Basic], "Designate an enemy you can see, then Command your construct. Your construct gains a +2 circumstance bonus to attack rolls against the designated enemy until the end of the turn.", Target.Ranged(100).WithAdditionalConditionOnTargetCreature((user, _) => GetConstructCompanion(user) == null ? Usability.NotUsable("Your construct is gone.") : (GetConstructCompanion(user)!.Actions.ActionHistoryThisTurn.Count != 0 ? Usability.NotUsable("You already commanded your construct companion this turn.") : Usability.Usable))) { ShortDescription = "Command your construct to attack an enemy, granting it a +2 bonus to attack rolls against the target." }
+                                .WithActionCost(2)
+                                .WithEffectOnEachTarget(async (action, user, target, _) =>
+                                {
+                                    await ExecuteLockOn(action, user, target);
+                                });
+                        }
+                    });
+                });
 
             #endregion
 
@@ -2566,6 +2733,7 @@ namespace Inventor
                 CalculatedCharacterSheetValues sheet2 = sheet;
                 inventor2.AddQEffect(new QEffect
                 {
+                    Name = "CommandConstructCompanion",
                     StartOfCombat = async (QEffect qfinventorTechnical) =>
                     {
                         if (inventor2.PersistentUsedUpResources.UsedUpActions.Contains("ConstructCompanionIsDead"))
@@ -2593,7 +2761,6 @@ namespace Inventor
                     },
                     StateCheck = delegate (QEffect sc)
                     {
-                        //Dawnsbury.Core.CharacterBuilder.FeatsDb.TrueFeatDb.AnimalCompanionFeats
                         var owner3 = sc.Owner;
                         var animalCompanion3 = GetConstructCompanion(owner3);
                         bool flag = owner3.HasEffect(QEffectId.MatureAnimalCompanion);
@@ -2617,7 +2784,7 @@ namespace Inventor
 
                         var animalCompanion = GetConstructCompanion(user);
 
-                        if (animalCompanion == null || GetConstructCompanion(user) == null || GetConstructCompanion(user)!.HP <= 0)
+                        if (animalCompanion == null || animalCompanion.HP <= 0)
                         {
                             return null;
                         }
@@ -2642,7 +2809,7 @@ namespace Inventor
                                         }),
                                         (ActionPossibility)new CombatAction(user, IllustrationName.TwoActions, "Command your Construct Companion", [Trait.Auditory, Trait.Basic], "Take 3 actions as your construct companion.\n\nYou can only command your construct companion once per turn.", Target.Self().WithAdditionalRestriction((Creature self) => commandQEffect.UsedThisTurn ? "You already commanded your construct companion this turn." : null))
                                         {
-                                            ShortDescription = "Take 2 actions as your construct companion.",
+                                            ShortDescription = "Take 3 actions as your construct companion.",
                                             EffectOnChosenTargets = async (combatAction, creautre, task) =>
                                             {
                                                 commandQEffect.UsedThisTurn = true;
@@ -2876,6 +3043,71 @@ namespace Inventor
                 {
                     await MakeUnstableCheck(inventor, user);
                 });
+        }
+
+        private static async Task ExecuteLockOn(CombatAction action, Creature user, Creature target)
+        {
+            var construct = GetConstructCompanion(user);
+
+            if (construct == null || construct.HP <= 0)
+            {
+                return;
+            }
+
+            var commandQEffect = action.Owner.QEffects.FirstOrDefault((eff) => eff.Name == "CommandConstructCompanion");
+
+            if (commandQEffect == null)
+            {
+                return;
+            }
+
+            var bonus = action.ActuallySpentActions == 3 ? (target.HasFeat(FeatName.LegendaryCrafting) ? 4 : 3) : 2;
+
+            target.AddQEffect(new("Locked On", $"{construct.Name} has a +{bonus} circumstance bonus to attack rolls against {target.Name}.", IllustrationName.TrueTarget)
+            {
+                Source = user,
+                ExpiresAt = ExpirationCondition.ExpiresAtEndOfSourcesTurn
+            });
+            var test = (target, bonus);
+            construct.AddQEffect(new("Locked On", $"{construct.Name} has a +{bonus} circumstance bonus to attack rolls against {target.Name}.", IllustrationName.TrueTarget)
+            {
+                Source = user,
+                Tag = (target, bonus),
+                ExpiresAt = ExpirationCondition.ExpiresAtEndOfSourcesTurn,
+                BonusToAttackRolls = (effect, combatAction, defender) =>
+                {
+                    if (defender == null || !combatAction.HasTrait(Trait.Attack))
+                    {
+                        return null;
+                    }
+
+                    if (effect.Tag is (Creature specifiedTarget, int bonusAmount))
+                    {
+                        if (defender != specifiedTarget)
+                        {
+                            return null;
+                        }
+
+                        return new(bonusAmount, BonusType.Circumstance, "Lock On", true);
+                    }
+                    else
+                    {
+                        return null;
+                    }
+                }
+            });
+
+            commandQEffect.UsedThisTurn = true;
+
+            if (action.ActuallySpentActions == 3)
+            {
+                construct.Actions.RevertExpendingOfResources(1, action);
+                await CommonSpellEffects.YourMinionActs(construct);
+            }
+            else
+            {
+                await CommonSpellEffects.YourMinionActs(construct);
+            }
         }
 
         private static Feat GenerateOffensiveBoostFeat(DamageKind damageKind, string description)
