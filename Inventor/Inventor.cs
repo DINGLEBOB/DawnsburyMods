@@ -1,9 +1,11 @@
 ﻿using Dawnsbury.Audio;
 using Dawnsbury.Core;
+using Dawnsbury.Core.Animations.AuraAnimations;
 using Dawnsbury.Core.Animations.Movement;
 using Dawnsbury.Core.CharacterBuilder;
 using Dawnsbury.Core.CharacterBuilder.AbilityScores;
 using Dawnsbury.Core.CharacterBuilder.Feats;
+using Dawnsbury.Core.CharacterBuilder.Feats.Features;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.Common;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.TrueFeatDb.Archetypes;
 using Dawnsbury.Core.CharacterBuilder.Selections.Options;
@@ -18,6 +20,7 @@ using Dawnsbury.Core.Mechanics.Enumerations;
 using Dawnsbury.Core.Mechanics.Targeting;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
+using Dawnsbury.Core.Mechanics.Zoning;
 using Dawnsbury.Core.Possibilities;
 using Dawnsbury.Core.Roller;
 using Dawnsbury.Core.Tiles;
@@ -64,6 +67,7 @@ namespace Inventor
             var modificationTrait = ModManager.RegisterTrait("Modification");
             var initialModificationTrait = ModManager.RegisterTrait("Initial Modification");
             var breakthroughModificationTrait = ModManager.RegisterTrait("Breakthrough Modification");
+            var revolutionaryModificationTrait = ModManager.RegisterTrait("Revolutionary Modification");
 
             var armorTrait = ModManager.RegisterTrait("Armor Modification");
             var constructTrait = ModManager.RegisterTrait("Construct Modification");
@@ -106,6 +110,20 @@ namespace Inventor
             var omnirangeStabilizersFeat = ModManager.RegisterFeatName("InventorOmnirangeStabilizers", "Omnirange Stabilizers");
             var tensileAbsorptionFeat = ModManager.RegisterFeatName("InventorTensileAbsorption", "Tensile Absorption");
             var turretConfigurationFeat = ModManager.RegisterFeatName("InventorTurretConfiguration", "Turret Configuration");
+
+            var attackRefinerFeat = ModManager.RegisterFeatName("InventorAttackRefiner", "Attack Refiner");
+            var automatedImpedimentsFeat = ModManager.RegisterFeatName("InventorAutomatedImpediments", "Automated Impediments");
+            var deadlyStrikeFeat = ModManager.RegisterFeatName("InventorDeadlyStrike", "Deadly Strike");
+            var energyBarrierFeat = ModManager.RegisterFeatName("InventorEnergyBarrier", "Energy Barrier");
+            var enhancedDamageFeat = ModManager.RegisterFeatName("InventorEnhancedDamage", "Enhanced Damage");
+            var extensibleWeaponFeat = ModManager.RegisterFeatName("InventorExtensibleWeapon", "Extensible Weapon");
+            var incredibleResistanceFeat = ModManager.RegisterFeatName("InventorIncredibleResistance", "Incredible Resistence");
+            var miracleGearsFeat = ModManager.RegisterFeatName("InventorMiracleGears", "Miracle Gears");
+            var momentumRetainerFeat = ModManager.RegisterFeatName("InventorMomentumRetainer", "Momentum Retainer");
+            var multisensoryMaskFeat = ModManager.RegisterFeatName("InventorMultisensoryMask", "Multisensory Mask");
+            var perfectFortificationFeat = ModManager.RegisterFeatName("InventorPerfectFortification", "Perfect Fortification");
+            var physicalProtectionsFeat = ModManager.RegisterFeatName("InventorPhysicalProtections", "Physical Protections");
+            var resistantCoatingFeat = ModManager.RegisterFeatName("InventorResistantCoating", "Resistant Coating");
 
             var advancedConstructCompanionFeat = ModManager.RegisterFeatName("InventorAdvancedConstructCompanion", "Advanced Construct Companion");
             var constructCompanionFeat = ModManager.RegisterFeatName("InventorConstructCompanion", "Construct Companion");
@@ -213,6 +231,11 @@ namespace Inventor
             
             var armorInnovationFeat = new Feat(armorInnovationFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "", [], null).WithOnSheet(delegate (CalculatedCharacterSheetValues values)
             {
+                values.SetProficiency(Trait.HeavyArmor, Proficiency.Trained);
+
+                values.AddAtLevel(11, values2 => values2.SetProficiency(Trait.HeavyArmor, Proficiency.Expert));
+                values.AddAtLevel(19, values2 => values2.SetProficiency(Trait.HeavyArmor, Proficiency.Master));
+
                 values.AddSelectionOption(new SingleFeatSelectionOption("ArmorInitialInnovation", "Initial Armor Innovation", 1, (Feat ft) => ft.HasTrait(armorTrait) && ft.HasTrait(initialModificationTrait)));
             });
 
@@ -252,6 +275,16 @@ namespace Inventor
                 armorInnovationFeat,
                 constructInnovationFeat,
                 weaponInnovationFeat
+            })
+            .WithEffectiveClassFeatures(delegate (ClassFeatures features)
+            {
+                features
+                    .AddFeature(11, WellKnownClassFeature.ExpertInUnarmoredDefenseAndLightArmorAndMediumArmor)
+                    .AddFeature(11, WellKnownClassFeature.Resolve)
+                    .AddFeature(13, WellKnownClassFeature.ExpertInPerception)
+                    .AddFeature(17, WellKnownClassFeature.MasterInClassDC)
+                    .AddFeature(17, WellKnownClassFeature.Juggernaut)
+                    .AddFeature(19, WellKnownClassFeature.MasterInUnarmoredDefenseAndLightArmorAndMediumArmor);
             }).WithOnSheet((CalculatedCharacterSheetValues sheet) =>
             {
                 sheet.GrantFeat(FeatName.Crafting);
@@ -259,7 +292,8 @@ namespace Inventor
                 sheet.AddSelectionOption(new SingleFeatSelectionOption("InventorFeat1", "Inventor feat", 1, (Feat ft) => ft.HasTrait(InventorTrait) && !ft.HasTrait(modificationTrait)));
                 sheet.AddAtLevel(3, (CalculatedCharacterSheetValues values) =>
                 {
-                    sheet.GrantFeat(FeatName.ExpertCrafting);
+                    values.SetProficiency(Trait.Crafting, Proficiency.Expert);
+                    values.GrantFeat(FeatName.ExpertCrafting);
                 });
                 sheet.AddAtLevel(5, (CalculatedCharacterSheetValues values) =>
                 {
@@ -271,7 +305,8 @@ namespace Inventor
                 {
                     values.SetProficiency(Trait.Reflex, Proficiency.Expert);
 
-                    sheet.GrantFeat(FeatName.MasterCrafting);
+                    values.SetProficiency(Trait.Crafting, Proficiency.Master);
+                    values.GrantFeat(FeatName.MasterCrafting);
 
                     if (values.HasFeat(armorInnovationFeat))
                     {
@@ -288,7 +323,6 @@ namespace Inventor
                 });
                 sheet.AddAtLevel(9, (CalculatedCharacterSheetValues values) =>
                 {
-                    values.GrantFeat(FeatName.MasterCrafting);
                     values.SetProficiency(InventorTrait, Proficiency.Expert);
 
                     if (values.HasFeat(constructInnovationFeat))
@@ -300,9 +334,31 @@ namespace Inventor
                         values.AddSelectionOption(new SingleFeatSelectionOption("OffensiveBoost", "Offensive Boost", 9, (Feat ft) => ft.ToTechnicalName().StartsWith("OffensiveBoost:")));
                     }
                 });
+                sheet.AddAtLevel(11, (CalculatedCharacterSheetValues values) =>
+                {
+                    values.SetProficiency(Trait.Unarmed, Proficiency.Expert);
+                    values.SetProficiency(Trait.Simple, Proficiency.Expert);
+                    values.SetProficiency(Trait.Martial, Proficiency.Expert);
+                });
                 sheet.AddAtLevel(15, (CalculatedCharacterSheetValues values) =>
                 {
-                    sheet.GrantFeat(FeatName.LegendaryCrafting);
+                    values.SetProficiency(InventorTrait, Proficiency.Master);
+
+                    values.SetProficiency(Trait.Crafting, Proficiency.Legendary);
+                    values.GrantFeat(FeatName.LegendaryCrafting);
+
+                    if (values.HasFeat(armorInnovationFeat))
+                    {
+                        values.AddSelectionOption(new SingleFeatSelectionOption("ArmorRevolutionaryInnovation", "Revolutionary Armor Innovation", 15, (Feat ft) => ft.HasTrait(armorTrait) && (ft.HasTrait(revolutionaryModificationTrait) || ft.HasTrait(breakthroughModificationTrait) || ft.HasTrait(initialModificationTrait))));
+                    }
+                    else if (values.HasFeat(constructInnovationFeat))
+                    {
+                        values.AddSelectionOption(new SingleFeatSelectionOption("ConstructRevolutionaryInnovation", "Revolutionary Construct Innovation", 15, (Feat ft) => ft.HasTrait(constructTrait) && (ft.HasTrait(revolutionaryModificationTrait) || ft.HasTrait(breakthroughModificationTrait) || ft.HasTrait(initialModificationTrait))));
+                    }
+                    else if (values.HasFeat(weaponInnovationFeat))
+                    {
+                        values.AddSelectionOption(new SingleFeatSelectionOption("WeaponRevolutionaryInnovation", "Revolutionary Weapon Innovation", 15, (Feat ft) => ft.HasTrait(weaponTrait) && (ft.HasTrait(revolutionaryModificationTrait) || ft.HasTrait(breakthroughModificationTrait) || ft.HasTrait(initialModificationTrait))));
+                    }
                 });
             }).WithOnCreature((Creature creature) =>
             {
@@ -401,7 +457,7 @@ namespace Inventor
                                 {
                                     Name = "Critical Overdrive",
                                     Illustration = IllustrationName.Swords,
-                                    Description = $"You deal an extra {creature.Abilities.Intelligence + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0)} damage with strikes.",
+                                    Description = $"You deal an extra {(creature.Abilities.Intelligence + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0)) + creature.Abilities.Intelligence} damage with strikes.",
                                     Id = OverdrivedID,
                                     YouDealDamageWithStrike = (QEffect effect, CombatAction action, DiceFormula diceFormula, Creature target) =>
                                     {
@@ -427,7 +483,7 @@ namespace Inventor
                                 {
                                     Name = "Overdrive",
                                     Illustration = new SideBySideIllustration(IllustrationName.GravityWeapon, IllustrationName.Swords),
-                                    Description = $"You deal an extra {creature.Abilities.Intelligence / 2 + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0)} damage with strikes.",
+                                    Description = $"You deal an extra {(creature.Abilities.Intelligence / 2 + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0)) + creature.Abilities.Intelligence} damage with strikes.",
                                     Id = OverdrivedID,
                                     YouDealDamageWithStrike = (QEffect effect, CombatAction action, DiceFormula diceFormula, Creature target) =>
                                     {
@@ -486,7 +542,11 @@ namespace Inventor
                     });
                 }
 
-                if (creature.Level >= 7)
+                if (creature.Level >= 15)
+                {
+                    creature.AddQEffect(QEffect.WeaponSpecialization(true));
+                }
+                else if (creature.Level >= 7)
                 {
                     creature.AddQEffect(QEffect.WeaponSpecialization());
                 }
@@ -845,7 +905,9 @@ namespace Inventor
                             return;
                         }
 
-                        primaryWeapon.Traits.Remove(Trait.Volley30Feet);
+                        user.PrimaryWeapon.Traits.Remove(Trait.Volley20Feet);
+                        user.PrimaryWeapon.Traits.Remove(Trait.Volley30Feet);
+                        user.PrimaryWeapon.Traits.Remove(Trait.Volley50Feet);
                         primaryWeapon.WeaponProperties = primaryWeapon.WeaponProperties!.WithRangeIncrement(primaryWeapon.WeaponProperties.RangeIncrement + 10);
                     }
                 });
@@ -906,6 +968,318 @@ namespace Inventor
                     }
                 };
             }).WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(projectileLauncherFeat), "You must have the Projectile Launcher modification.");
+
+            #endregion
+
+            #region Revolutionary Innovations
+
+            yield return new Feat(attackRefinerFeat, "Your weapon makes minute recalibrations after every missed attack to ensure the next lands with vicious efficacy.", "The weapon in your left hand at the start of combat gains the backswing and forceful traits.", new() { modificationTrait, revolutionaryModificationTrait, weaponTrait }, null)
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    creature.AddQEffect(new("Attack Refiner", "The weapon in your left hand at the start of combat gains the backswing and forceful traits.")
+                    {
+                        StartOfCombat = async delegate (QEffect effect)
+                        {
+                            var user = effect.Owner;
+
+                            if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed))
+                            {
+                                return;
+                            }
+
+                            user.PrimaryWeapon.Traits.AddRange([Trait.Backswing, Trait.Forceful]);
+                        }
+                    });
+                });
+
+            yield return new Feat(automatedImpedimentsFeat, "Your armor uses electromagnetic fields, subharmonic distortions, or other techniques to make it difficult for those close to you to move unless you allow it.", "All spaces adjacent to you are difficult terrain for your enemies.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    var zoneEffect = new QEffect("Automated Impediments", "All spaces adjacent to you are difficult terrain for your enemies.")
+                    {
+                        Owner = creature,
+                        Source = creature,
+                        SpawnsAura = (_) => new MagicCircleAuraAnimation(IllustrationName.MagicCircle150, Color.Yellow, 1.0f)
+                    };
+
+                    zoneEffect.StateCheck = (effect) =>
+                    {
+                        foreach (var tile in effect.Owner.Neighbours.Tiles)
+                        {
+                            var zone = Zone.Spawn(zoneEffect, ZoneAttachment.Aura(1));
+                            zone.TileEffectCreator = (tile) => new TileQEffect()
+                            {
+                                StateCheck = (tileEffect) =>
+                                {
+                                    tileEffect.Owner.DifficultTerrainToComputerControlledCreatures = true;
+                                }
+                            };
+                            tile.DifficultTerrainToComputerControlledCreatures = true;
+                        }
+                    };
+
+                    creature.AddQEffect(zoneEffect);
+                });
+
+            yield return new Feat(deadlyStrikeFeat, "Through precise calculation, you’ve found the perfect way for your weapon to deal damage on a well-placed strike.", "The weapon in your left hand at the start of combat gains gains the deadly d8 trait. If your innovation was already deadly, increase the die by up to two die sizes (d6 to d10, d8 to d12), to a maximum of deadly d12.", new() { modificationTrait, revolutionaryModificationTrait, weaponTrait }, null)
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    creature.AddQEffect(new("Deadly Strike", "The weapon in your left hand at the start of combat gains the deadly d8 trait. If your innovation was already deadly, increase the die by up to two die sizes (d6 to d10, d8 to d12), to a maximum of deadly d12.")
+                    {
+                        StartOfCombat = async delegate (QEffect effect)
+                        {
+                            var user = effect.Owner;
+
+                            if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed))
+                            {
+                                return;
+                            }
+
+                            if (user.PrimaryWeapon.HasTrait(Trait.DeadlyD10) || user.PrimaryWeapon.HasTrait(Trait.DeadlyD8))
+                            {
+                                user.PrimaryWeapon.Traits.Remove(Trait.DeadlyD10);
+                                user.PrimaryWeapon.Traits.Remove(Trait.DeadlyD8);
+                                user.PrimaryWeapon.Traits.Add(Trait.DeadlyD12);
+                            }
+                            else if (user.PrimaryWeapon.HasTrait(Trait.DeadlyD6))
+                            {
+                                user.PrimaryWeapon.Traits.Remove(Trait.DeadlyD6);
+                                user.PrimaryWeapon.Traits.Add(Trait.DeadlyD10);
+                            }
+                            else if (!user.PrimaryWeapon.HasTrait(Trait.DeadlyD12))
+                            {
+                                user.PrimaryWeapon.Traits.Add(Trait.DeadlyD8);
+                            }
+                        }
+                    });
+                });
+
+            yield return new Feat(energyBarrierFeat, "Your armor’s defenses ablate any kind of energy coming your way.", "You gain resistance to all energy damage (acid, cold, electricity, fire, force, negative, positive, and sonic damage) equal to 2 + half your level.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
+                .WithPrerequisite(value => value.HasFeat(harmonicOscillatorFeat) || value.HasFeat(metallicReactanceFeat) || value.HasFeat(phlogistonicRegulatorFeat), "You must have the harmonic oscillator, metallic reactance, or phlogistonic regulator modification.")
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Acid, creature.Level / 2 + 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Cold, creature.Level / 2 + 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Electricity, creature.Level / 2 + 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Fire, creature.Level / 2 + 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Force, creature.Level / 2 + 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Negative, creature.Level / 2 + 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Positive, creature.Level / 2 + 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Sonic, creature.Level / 2 + 2));
+                });
+
+            yield return new Feat(enhancedDamageFeat, "You’ve made your innovation more powerful than other weapons of its kind.", "Increase The weapon in your left hand's weapon damage die by one step (d4 to d6, d6 to d8, d8 to d10, d10 to d12).", new() { modificationTrait, revolutionaryModificationTrait, weaponTrait }, null)
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    creature.AddQEffect(new("Enhanced Damage", "Increase the weapon in your left hand's weapon damage die by one step (d4 to d6, d6 to d8, d8 to d10, d10 to d12).")
+                    {
+                        StartOfCombat = async delegate (QEffect effect)
+                        {
+                            var user = effect.Owner;
+
+                            if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || user.PrimaryWeapon.WeaponProperties is null)
+                            {
+                                return;
+                            }
+
+                            if (user.PrimaryWeapon.WeaponProperties.DamageDieSize <= 10)
+                            {
+                                user.PrimaryWeapon.WeaponProperties.DamageDieSize += 2;
+                            }
+                        }
+                    });
+                });
+
+            yield return new Feat(extensibleWeaponFeat, "You've found a way to construct your weapon so that it can extend while leaving its balance unchanged.", "The melee weapon in your left hand at the start of combat gainst the reach trait. If it already had the reach trait, it increases your reach by an additional 10 feet, instead of the usual additional 5 feet.", new() { modificationTrait, revolutionaryModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
+            {
+                creature.AddQEffect(new("Extensible Weapon", "The melee weapon in your left hand at the start of combat gainst the reach trait. If it already had the reach trait, it increases your reach by an additional 10 feet, instead of the usual additional 5 feet.")
+                {
+                    StartOfCombat = async delegate (QEffect effect)
+                    {
+                        var user = effect.Owner;
+
+                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                        {
+                            return;
+                        }
+
+                        if (user.PrimaryWeapon.HasTrait(Trait.Reach))
+                        {
+                            user.PrimaryWeapon.WeaponProperties!.OverrideReach = 3;
+                        }
+                        else
+                        {
+                            user.PrimaryWeapon.Traits.AddRange([Trait.Reach]);
+                        }
+                    }
+                });
+            });
+
+            yield return new Feat(incredibleResistanceFeat, "You’ve improved upon your breakthrough modification’s ability to resist damage.", "Increase the resistance you gain from dense plating, layered mesh, and tensile absorbtion to be equal to your level, instead of half your level.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
+                .WithPrerequisite(value => value.HasFeat(densePlatingFeat) || value.HasFeat(layeredMeshFeat) || value.HasFeat(tensileAbsorptionFeat), "You must have the dense plating, layered mesh, and tensile absorbtion modification.")
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    if (creature.HasFeat(densePlatingFeat))
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Slashing, creature.Level));
+                    }
+
+                    if (creature.HasFeat(layeredMeshFeat))
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Piercing, creature.Level));
+                    }
+
+                    if (creature.HasFeat(tensileAbsorptionFeat))
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Bludgeoning, creature.Level));
+                    }
+
+                    creature.AddQEffect(new QEffect("Fortification", $"Each time you're critically hit, make a DC 14 flat check (35% success chance). On a success, that critical hit becomes a normal hit only.")
+                    {
+                        Id = QEffectId.Fortification,
+                        Tag = 14
+                    });
+                });
+
+            yield return new Feat(miracleGearsFeat, "As you perfect your innovation’s cortex, it becomes much more intelligent.", "Your construct innovation's Intelligence modifier increases by 2 and it becomes legendary in all Charisma- and Intelligence-based skills.", new() { modificationTrait, revolutionaryModificationTrait, constructTrait }, null).WithOnSheet((CalculatedCharacterSheetValues sheet) =>
+            {
+                sheet.RangerBenefitsToCompanion += (Creature companion, Creature inventor) =>
+                {
+                    if (IsConstructCompanion(companion) && inventor.HasFeat(constructInnovationFeatName))
+                    {
+                        companion.Abilities.Intelligence += 2;
+                        companion.Proficiencies.Set(Trait.Arcana, Proficiency.Legendary);
+                        companion.Proficiencies.Set(Trait.Crafting, Proficiency.Legendary);
+                        companion.Proficiencies.Set(Trait.Deception, Proficiency.Legendary);
+                        companion.Proficiencies.Set(Trait.Diplomacy, Proficiency.Legendary);
+                        companion.Proficiencies.Set(Trait.Intimidation, Proficiency.Legendary);
+                        companion.Proficiencies.Set(Trait.Occultism, Proficiency.Legendary);
+                        companion.Proficiencies.Set(Trait.Performance, Proficiency.Legendary);
+                        companion.Proficiencies.Set(Trait.Society, Proficiency.Legendary);
+
+                        companion.Skills.Set(Skill.Arcana, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Arcana).ToNumber(companion.Level));
+                        companion.Skills.Set(Skill.Crafting, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Crafting).ToNumber(companion.Level));
+                        companion.Skills.Set(Skill.Deception, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Deception).ToNumber(companion.Level));
+                        companion.Skills.Set(Skill.Diplomacy, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Diplomacy).ToNumber(companion.Level));
+                        companion.Skills.Set(Skill.Intimidation, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Intimidation).ToNumber(companion.Level));
+                        companion.Skills.Set(Skill.Occultism, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Occultism).ToNumber(companion.Level));
+                        companion.Skills.Set(Skill.Performance, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Performance).ToNumber(companion.Level));
+                        companion.Skills.Set(Skill.Society, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Society).ToNumber(companion.Level));
+                    }
+                };
+            }).WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(marvelousGearsFeat), "You must have the Marvelous Gears modification.");
+
+            yield return new Feat(momentumRetainerFeat, "A special weighted device lets your weapon retain more of its momentum when you attack.", "The weapon in your left hand at the start of combat gains the agile trait.", new() { modificationTrait, revolutionaryModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
+            {
+                creature.AddQEffect(new("Momentum Retainer", "The weapon in your left hand at the start of combat gains the agile trait.")
+                {
+                    StartOfCombat = async delegate (QEffect effect)
+                    {
+                        var user = effect.Owner;
+
+                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed))
+                        {
+                            return;
+                        }
+
+                        user.PrimaryWeapon.Traits.AddRange([Trait.Agile]);
+                    }
+                });
+            });
+
+            yield return new Feat(multisensoryMaskFeat, "You’ve built a multisensory mask over your armor that protects you by distorting your figure from all senses, leaving behind only a hazy image, muffled sounds, and so forth.", "While wearing light armor, you gain concealment against all creatures. If you use a hostile action, the concealment ends until you restore the mask as a single action, which has the manipulate trait.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    if (creature.BaseArmor == null || !creature.BaseArmor.HasTrait(Trait.LightArmor))
+                    {
+                        return;
+                    }
+
+                    creature.AddQEffect(new()
+                    {
+                        ProvideActionIntoPossibilitySection = (effect, section) =>
+                        {
+                            if (section.PossibilitySectionId != PossibilitySectionId.OtherManeuvers)
+                            {
+                                return null;
+                            }
+
+                            return (ActionPossibility)new CombatAction(effect.Owner, IllustrationName.Fog, "Restore Multisensory Mask", [InventorTrait, Trait.Manipulate], "You gain concealment against all creatures. If you use a hostile action, the concealment ends until you restore the mask.", Target.Self().WithAdditionalRestriction((user) => user.QEffects.All((e) => e.Name != "Multisensory Mask") ? null : "your multisensory mask is already active.")) { ShortDescription = "Restore your multisensory mask." }
+                                .WithActionCost(1)
+                                .WithEffectOnSelf(async (CombatAction action, Creature user) =>
+                                {
+                                    user.AddQEffect(new QEffect("Multisensory Mask", "You gain concealment against all creatures. If you use a hostile action, the concealment ends.", ExpirationCondition.Never, user, IllustrationName.Fog)
+                                    {
+                                        ThisCreatureCannotBeMoreVisibleThan = DetectionStrength.Concealed,
+                                        AfterYouTakeHostileAction = (effect, _) =>
+                                        {
+                                            effect.ExpiresAt = ExpirationCondition.Immediately;
+                                        }
+                                    });
+                                });
+                        }
+                    });
+
+                    creature.AddQEffect(new("Multisensory Mask", "You gain concealment against all creatures. If you use a hostile action, the concealment ends.", ExpirationCondition.Never, creature, IllustrationName.Fog)
+                    {
+                        ThisCreatureCannotBeMoreVisibleThan = DetectionStrength.Concealed,
+                        AfterYouTakeHostileAction = (effect, _) =>
+                        {
+                            effect.ExpiresAt = ExpirationCondition.Immediately;
+                        }
+                    });
+                });
+            
+
+            yield return new Feat(perfectFortificationFeat, "You’ve outfitted your armor with such heavy fortifications that deadly attacks often lose their edge.", "Each time you’re critically hit while wearing medium or heavy armor, attempt a DC 13 flat check. On a success, it becomes a normal hit. This isn’t cumulative with fortification runes or other abilities that reduce critical hits with a flat check. Additionally, you gain resistance 2 + half your level against precision damage.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    if (creature.BaseArmor == null || (!creature.BaseArmor.HasTrait(Trait.MediumArmor) && !creature.BaseArmor.HasTrait(Trait.HeavyArmor)))
+                    {
+                        return;
+                    }
+
+                    creature.AddQEffect(new QEffect("Perfect Fortification", "Each time you're critically hit, make a DC 13 flat check (40% success chance). On a success, that critical hit becomes a normal hit only.")
+                    {
+                        Id = QEffectId.Fortification,
+                        Tag = 13,
+                        YouAreDealtDamageEvent = async (effect, damageEvent) =>
+                        {
+                            if (damageEvent.ContainsPrecisionDamage)
+                            {
+                                damageEvent.ReduceBy(effect.Owner.Level / 2 + 2, "perfect fortification");
+                            }
+                        }
+                    });
+                });
+
+            yield return new Feat(physicalProtectionsFeat, "Your armor has so many adjustments and precautions that it can guard against all physical damage.", "You gain resistance to all physical damage (bludgeoning, piercing, and slashing damage, as well as persistent bleed damage) equal to half your level.", new() { modificationTrait, revolutionaryModificationTrait, armorTrait }, null)
+                .WithPrerequisite(value => value.HasFeat(densePlatingFeat) || value.HasFeat(layeredMeshFeat) || value.HasFeat(tensileAbsorptionFeat), "You must have the dense plating, layered mesh, and tensile absorbtion modification.")
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Bleed, creature.Level / 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Bludgeoning, creature.Level / 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Piercing, creature.Level / 2));
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Slashing, creature.Level / 2));
+                });
+
+            yield return new Feat(resistantCoatingFeat, "Your innovation is hard to damage by any means.", "Your construct innovation gains resistance 5 to all damage (except adamantine).", new() { modificationTrait, revolutionaryModificationTrait, constructTrait }, null)
+                .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
+                {
+                    sheet.RangerBenefitsToCompanion += (companion, inventor) =>
+                    {
+                        if (IsConstructCompanion(companion) && inventor.HasFeat(constructInnovationFeatName))
+                        {
+                            companion.AddQEffect(new()
+                            {
+                                StateCheck = (effect) =>
+                                {
+                                    effect.Owner.WeaknessAndResistance.AddSpecialResistance("all", (combatAction, damageKind) => combatAction is null || !combatAction.HasTrait(Trait.Adamantine), 5, "adamantine");
+                                }
+                            });
+                        }
+                    };
+                });
 
             #endregion
 
