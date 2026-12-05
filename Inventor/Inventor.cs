@@ -1994,13 +1994,16 @@ namespace Inventor
 
                 megatonQEffect.ProvideStrikeModifier = delegate (Item item)
                 {
+                    var extraDice = user.Level >= 18 ? 3 : user.Level >= 10 ? 2 : 1;
+
                     var strikeModifiers = new StrikeModifiers
                     {
-                        QEffectForStrike = new QEffect("MegatonStrikeOnStrike", null) { AddExtraWeaponDamage = (Item item) => { return (DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}"), item.WeaponProperties.DamageKind); } }
+                        AdditionalWeaponDamageDice = extraDice
+                        //QEffectForStrike = new QEffect("MegatonStrikeOnStrike", "") { AddExtraWeaponDamage = (Item item) => { return (DiceFormula.FromText($"{extraDice}d{item.WeaponProperties!.DamageDieSize}"), item.WeaponProperties!.DamageKind); } }
                     };
                     var weaponCombatAction = megatonQEffect.Owner.CreateStrike(item, -1, strikeModifiers);
                     weaponCombatAction.Name = "Megaton Strike";
-                    weaponCombatAction.TrueDamageFormula = weaponCombatAction.TrueDamageFormula.Add(DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}", $"Megaton Strike ({item.Name})"));
+                    //weaponCombatAction.TrueDamageFormula = weaponCombatAction.TrueDamageFormula.Add(DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}", $"Megaton Strike ({item.Name})"));
                     weaponCombatAction.Illustration = new SideBySideIllustration(weaponCombatAction.Illustration, IllustrationName.StarHit);
                     weaponCombatAction.ActionCost = 2;
                     weaponCombatAction.Traits.Add(Trait.Basic);
@@ -2015,7 +2018,7 @@ namespace Inventor
                 {
                     return;
                 }
-
+                
                 megatonQEffect.ProvideStrikeModifier = delegate (Item item)
                 {
                     if (user.HasEffect(UsedUnstableID))
@@ -2023,15 +2026,14 @@ namespace Inventor
                         return null;
                     }
 
+                    var extraDice = user.Level >= 18 ? 4 : user.Level >= 10 ? 3 : 2;
+
                     var strikeModifiers = new StrikeModifiers
                     {
-                        //PowerAttack = true,
-                        //CalculatedAdditionalDamageFormula = DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}", $"Megaton Strike ({item.Name})")
-                        QEffectForStrike = new QEffect("MegatonStrikeOnStrike", null) { AddExtraWeaponDamage = (Item item) => { return (DiceFormula.FromText($"2d{item.WeaponProperties!.DamageDieSize}"), item.WeaponProperties.DamageKind); } }
+                        AdditionalWeaponDamageDice = extraDice
                     };
                     var weaponCombatAction = megatonQEffect.Owner.CreateStrike(item, -1, strikeModifiers);
                     weaponCombatAction.Name = "Unstable Megaton Strike";
-                    weaponCombatAction.TrueDamageFormula = weaponCombatAction.TrueDamageFormula.Add(DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}", $"Megaton Strike ({item.Name})"));
                     weaponCombatAction.Illustration = new SideBySideIllustration(weaponCombatAction.Illustration, IllustrationName.StarHit);
                     weaponCombatAction.ActionCost = 2;
                     weaponCombatAction.Traits.AddRange([Trait.Basic, UnstableTrait]);
@@ -2060,13 +2062,14 @@ namespace Inventor
                     {
                         ProvideStrikeModifier = delegate (Item item)
                         {
+                            var extraDice = inventor.Level >= 18 ? 3 : inventor.Level >= 10 ? 2 : 1;
+
                             var strikeModifiers = new StrikeModifiers
                             {
-                                QEffectForStrike = new QEffect("MegatonStrikeOnStrike", null) { AddExtraWeaponDamage = (Item item) => { return (DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}"), item.WeaponProperties.DamageKind); } }
+                                AdditionalWeaponDamageDice = extraDice
                             };
                             var weaponCombatAction = companion.CreateStrike(item, -1, strikeModifiers);
                             weaponCombatAction.Name = "Megaton Strike";
-                            weaponCombatAction.TrueDamageFormula = weaponCombatAction.TrueDamageFormula!.Add(DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}", $"Megaton Strike ({item.Name})"));
                             weaponCombatAction.Illustration = new SideBySideIllustration(weaponCombatAction.Illustration, IllustrationName.StarHit);
                             weaponCombatAction.ActionCost = 2;
                             weaponCombatAction.Traits.Add(Trait.Basic);
@@ -2078,13 +2081,14 @@ namespace Inventor
                     {
                         ProvideStrikeModifier = delegate (Item item)
                         {
+                            var extraDice = inventor.Level >= 18 ? 4 : inventor.Level >= 10 ? 3 : 2;
+
                             var strikeModifiers = new StrikeModifiers
                             {
-                                QEffectForStrike = new QEffect("MegatonStrikeOnStrike", null) { AddExtraWeaponDamage = (Item item) => { return (DiceFormula.FromText($"2d{item.WeaponProperties!.DamageDieSize}"), item.WeaponProperties.DamageKind); } }
+                                AdditionalWeaponDamageDice = extraDice
                             };
                             var weaponCombatAction = companion.CreateStrike(item, -1, strikeModifiers);
                             weaponCombatAction.Name = "Unstable Megaton Strike";
-                            weaponCombatAction.TrueDamageFormula = weaponCombatAction.TrueDamageFormula!.Add(DiceFormula.FromText($"1d{item.WeaponProperties!.DamageDieSize}", $"Megaton Strike ({item.Name})"));
                             weaponCombatAction.Illustration = new SideBySideIllustration(weaponCombatAction.Illustration, IllustrationName.StarHit);
                             weaponCombatAction.ActionCost = 2;
                             weaponCombatAction.Traits.AddRange([Trait.Basic, UnstableTrait]);
@@ -3326,6 +3330,8 @@ namespace Inventor
                 });
 
             yield return ArchetypeFeats.DuplicateFeatAsArchetypeFeat(incredibleConstructCompanionFeat, InventorTrait, 8);
+
+            yield return ArchetypeFeats.DuplicateFeatAsArchetypeFeat(paragonCompanionFeat, InventorTrait, 12);
 
             #endregion
         }
