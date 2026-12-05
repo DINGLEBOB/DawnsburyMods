@@ -1,4 +1,5 @@
-﻿using Dawnsbury.Audio;
+﻿using Dawnsbury;
+using Dawnsbury.Audio;
 using Dawnsbury.Core;
 using Dawnsbury.Core.Animations.AuraAnimations;
 using Dawnsbury.Core.Animations.Movement;
@@ -17,6 +18,7 @@ using Dawnsbury.Core.Mechanics;
 using Dawnsbury.Core.Mechanics.Core;
 using Dawnsbury.Core.Mechanics.Damage;
 using Dawnsbury.Core.Mechanics.Enumerations;
+using Dawnsbury.Core.Mechanics.ReactiveAttacks;
 using Dawnsbury.Core.Mechanics.Targeting;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
@@ -29,6 +31,7 @@ using Dawnsbury.Display.Illustrations;
 using Dawnsbury.Display.Text;
 using Dawnsbury.Modding;
 using Microsoft.Xna.Framework;
+using static Dawnsbury.Core.Mechanics.ReactiveAttacks.AttackOfOpportunityMechanics;
 
 namespace Inventor
 {
@@ -41,6 +44,8 @@ namespace Inventor
         public static QEffectId UsedUnstableID = ModManager.RegisterEnumMember<QEffectId>("UsedUnstable");
 
         public static QEffect UsedUnsable = new() { Id = UsedUnstableID, PreventTakingAction = (CombatAction action) => action.HasTrait(UnstableTrait) ? "You can't use another unstable action this combat" : null};
+
+        public static QEffectId OffensiveBoostID = ModManager.RegisterEnumMember<QEffectId>("OffensiveBoostID");
 
         public static QEffectId OverdriveFailedID = ModManager.RegisterEnumMember<QEffectId>("OverdriveFailed");
 
@@ -126,12 +131,15 @@ namespace Inventor
             var resistantCoatingFeat = ModManager.RegisterFeatName("InventorResistantCoating", "Resistant Coating");
 
             var advancedConstructCompanionFeat = ModManager.RegisterFeatName("InventorAdvancedConstructCompanion", "Advanced Construct Companion");
+            var boostModulationFeat = ModManager.RegisterFeatName("InventorBoostModulation", "Boost Modulation");
             var constructCompanionFeat = ModManager.RegisterFeatName("InventorConstructCompanion", "Construct Companion");
+            var distractingExplosionFeat = ModManager.RegisterFeatName("InventorDistractingExplosion", "Distracting Explosion");
             var electrifyArmorFeat = ModManager.RegisterFeatName("InventorElectrifyArmor", "Electrify Armor");
             var explosiveLeapFeat = ModManager.RegisterFeatName("InventorExplosiveLeap", "Explosive Leap");
             var flingAcidFeat = ModManager.RegisterFeatName("InventorFlingAcid", "Fling Acid");
             var flyingShieldFeat = ModManager.RegisterFeatName("InventorFlyingShield", "Flying Shield");
             var gigatonStrikeFeat = ModManager.RegisterFeatName("InventorGigatonStrike", "Gigaton Strike");
+            var helpfulTinkeringFeat = ModManager.RegisterFeatName("InventorHelpfulTinkering", "Helpful Tinkering");
             var incredibleConstructCompanionFeat = ModManager.RegisterFeatName("InventorIncredibleConstructCompanion", "Incredible Construct Companion");
             var lockOnFeat = ModManager.RegisterFeatName("InventorLockOn", "Lock On");
             var manifoldModificationsFeat = ModManager.RegisterFeatName("InventorManifoldModifications", "Manifold Modifications");
@@ -190,7 +198,6 @@ namespace Inventor
             yield return GenerateOffensiveBoostFeat(DamageKind.Piercing, "Your innovation reveals wicked spikes during your attacks.");
 
             yield return GenerateOffensiveBoostFeat(DamageKind.Slashing, "Your innovation reveals spinning sawblades during your attacks.");
-
 
             yield return GenerateConstructOffensiveBoostFeat(DamageKind.Acid, "Your innovation releases spurts of caustic acid.", constructInnovationFeatName);
 
@@ -1538,7 +1545,7 @@ namespace Inventor
                             }
                         }
                     }
-                };
+                }.WithPossibilityGroup("Inventor Actions");
             });
 
             yield return new TrueFeat(variableCoreFeat, 1, "You adjust your innovation's core, changing the way it explodes.", "When you choose this feat, select acid, cold, or electricity. Your innovation's core runs on that power source. When using the Explode action, or any time your innovation explodes on a critical failure and damages you, change the damage type from fire damage to the type you chose.", [InventorTrait, Trait.ClassFeat],
@@ -2246,7 +2253,7 @@ namespace Inventor
             })
             .WithOnSheet(delegate (CalculatedCharacterSheetValues sheet)
             {
-                if (!sheet.HasFeat(constructInnovationFeat))
+                if (!sheet.HasFeat(constructInnovationFeat) && !sheet.HasFeat(constructInnovationArchetypeFeatName))
                 {
                     return;
                 }
@@ -2431,8 +2438,154 @@ namespace Inventor
 
             #region Level 10 Feats
 
+            yield return new TrueFeat(distractingExplosionFeat, 10, "Your enemies think they can concentrate on something else while you’re nearby? Oh, you’ll give them a distraction, all right!", "Make a melee Strike against the triggering creature with a weapon or unarmed attack that is benefiting from your offensive boost. This Strike doesn’t count toward your multiple attack penalty, and your multiple attack penalty doesn’t apply to this Strike.\n\n{b}Unstable Function{/b} You pull out all the stops to create an explosive distraction. Add the unstable trait to Distracting Explosion. If the attack hits, you disrupt the triggering concentrate action.\n\n{b}Special{/b} If your innovation is a minion, it takes this reaction instead of you, even though minions can’t normally take reactions or act when it’s not their turn. It uses your reaction for the turn to do so.", [InventorTrait, Trait.ClassFeat])
+                .WithActionCost(-2)
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    /*if (creature.HasFeat(constructInnovationFeatName) || creature.HasFeat(constructInnovationArchetypeFeatName))
+                    {
+                        return;
+                    }*/
+
+                    var attackOfOpportunityMechanics = new AttackOfOpportunityMechanics()
+                    {
+                        Name = "Distracting Explosion",
+                        Description = "When a creature within your reach uses a concentrate action, you can use your reaction to make a melee strike against that creature.",
+                        RestrictToOnlyAgainstWhom = (_, _) => true,
+                        OverheadName = "distracting explosion",
+                        StandStill = false,
+                        StrikeAndReactionTraits = [Trait.ReactiveAttack],
+                        NumberOfStrikes = 1,
+                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false,
+                        AdditionalEffectOnTarget = async (effect, mechanics, provokingAction, reaction, target, result) =>
+                        {
+                            
+                        }
+                    };
+
+                    creature.AddQEffect(AttackOfOpportunity(attackOfOpportunityMechanics));
+
+                    var attackOfOpportunityMechanicsUnstable = new AttackOfOpportunityMechanics()
+                    {
+                        Name = "Distracting Explosion (Unstable)",
+                        Description = "When a creature within your reach uses a concentrate action, you can use your reaction to make a melee strike against that creature. On a success, you disrupt that action.",
+                        RestrictToOnlyAgainstWhom = (effect, _) => effect.Owner.HasEffect(UsedUnstableID) ? false : true,
+                        OverheadName = "distracting explosion",
+                        StandStill = false,
+                        StrikeAndReactionTraits = [Trait.ReactiveAttack],
+                        NumberOfStrikes = 1,
+                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false,
+                        AdditionalEffectOnTarget = async (effect, mechanics, provokingAction, reaction, target, result) =>
+                        {
+                            if (result >= CheckResult.Success)
+                            {
+                                provokingAction.Disrupted = true;
+                            }
+
+                            await MakeUnstableCheck(effect.Owner);
+                        }
+                    };
+
+                    creature.AddQEffect(AttackOfOpportunity(attackOfOpportunityMechanicsUnstable));
+                })
+            /*.WithOnSheet(delegate (CalculatedCharacterSheetValues sheet)
+            {
+                if (!sheet.HasFeat(constructInnovationFeat) && !sheet.HasFeat(constructInnovationArchetypeFeatName))
+                {
+                    return;
+                }
+
+                sheet.RangerBenefitsToCompanion += (Creature construct, Creature inventor) =>
+                {
+                    if (!IsConstructCompanion(construct))
+                    {
+                        return;
+                    }
+
+                    var attackOfOpportunityMechanics = new AttackOfOpportunityMechanics()
+                    {
+                        Name = "Distracting Explosion",
+                        Description = "When a creature within your reach uses a concentrate action, you can use your reaction to make a melee strike against that creature.",
+                        RestrictToOnlyAgainstWhom = (effect, _) =>
+                        {
+                            var inventor = GetInventor(effect.Owner);
+
+                            if (inventor == null)
+                            {
+                                return false;
+                            }
+
+                            return inventor.Actions.IsReactionUsedUp ? false : true;
+                        },
+                        OverheadName = "distracting explosion",
+                        StandStill = false,
+                        StrikeAndReactionTraits = [Trait.ReactiveAttack],
+                        NumberOfStrikes = 1,
+                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false,
+                        AdditionalEffectOnTarget = async (effect, mechanics, provokingAction, reaction, target, result) =>
+                        {
+                            var inventor = GetInventor(effect.Owner);
+
+                            if (inventor == null)
+                            {
+                                return;
+                            }
+
+                            inventor.AddQEffect(QEffect.CannotTakeReactions().WithExpirationAtStartOfOwnerTurn());
+                            inventor.Actions.UseUpReaction("distracting explosion");
+                        }
+                    };
+
+                    construct.AddQEffect(AttackOfOpportunity(attackOfOpportunityMechanics));
+
+                    var attackOfOpportunityMechanicsUnstable = new AttackOfOpportunityMechanics()
+                    {
+                        Name = "Distracting Explosion (Unstable)",
+                        Description = "When a creature within your reach uses a concentrate action, you can use your reaction to make a melee strike against that creature. On a success, you disrupt that action.",
+                        RestrictToOnlyAgainstWhom = (effect, _) =>
+                        {
+                            var inventor = GetInventor(effect.Owner);
+
+                            if (inventor == null)
+                            {
+                                return false;
+                            }
+
+                            return inventor.Actions.IsReactionUsedUp || inventor.HasEffect(UsedUnstableID) ? false : true;
+                        },
+                        OverheadName = "distracting explosion",
+                        StandStill = false,
+                        StrikeAndReactionTraits = [Trait.ReactiveAttack],
+                        NumberOfStrikes = 1,
+                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false,
+                        AdditionalEffectOnTarget = async (effect, mechanics, provokingAction, reaction, target, result) =>
+                        {
+                            if (result >= CheckResult.Success)
+                            {
+                                provokingAction.Disrupted = true;
+                            }
+
+                            var inventor = GetInventor(effect.Owner);
+
+                            if (inventor == null)
+                            {
+                                return;
+                            }
+
+                            inventor.AddQEffect(QEffect.CannotTakeReactions().WithExpirationAtStartOfOwnerTurn());
+                            inventor.Actions.UseUpReaction("distracting explosion");
+
+                            await MakeUnstableCheck(inventor, effect.Owner);
+                        }
+                    };
+
+                    construct.AddQEffect(AttackOfOpportunity(attackOfOpportunityMechanicsUnstable));
+                };
+            })*/;
+
             yield return new TrueFeat(electrifyArmorFeat, 10, "You electrify your armor to punish foes who dare to attack you.", "For 1 round, any creature that touches you, or that hits you with a melee unarmed attack or a non-reach melee weapon attack, takes 1d4 electricity damage.\n\nIf you have the revolutionary innovation class feature, the damage increases to 2d4.\n\n{b}Unstable Function{/b} You create an unstable chain reaction, sending countless sparks dancing across your armor. Add the unstable trait to Electrify Armor. The effects last for the rest of the encounter instead of 1 round, and the damage dice increase from d4s to d12s.", [InventorTrait, Trait.Manipulate, Trait.ClassFeat])
                 .WithActionCost(1)
+                .WithPrerequisite((sheet) => sheet.HasFeat(armorInnovationFeatName) || sheet.HasFeat(armorInnovationArchetypeFeatName), "You must have an armor innovation.")
                 .WithOnCreature((Creature creature) =>
                 {
                     creature.AddQEffect(new()
@@ -2441,12 +2594,12 @@ namespace Inventor
                         {
                             var hasRevolutionaryBreakthrough = qEffect.Owner.Level >= 15 && qEffect.Owner.QEffects.All((effect) => effect.Name != "Inventor Dedication");
 
-                            return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ElectricArc, "Electrify Armor", [InventorTrait, Trait.Manipulate], $"For 1 round, any creature that touches you, or that hits you with a melee unarmed attack or a non-reach melee weapon attack, takes {(hasRevolutionaryBreakthrough ? 1: 2)}d4 electricity damage.", Target.Self().WithAdditionalRestriction((user) => user.QEffects.All((eff) => eff.Name != "Electrify Armor") ? null: "Your armor is already electrified."))
+                            return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ElectricArc, "Electrify Armor", [InventorTrait, Trait.Manipulate], $"For 1 round, any creature that touches you, or that hits you with a melee unarmed attack or a non-reach melee weapon attack, takes {(hasRevolutionaryBreakthrough ? 2 : 1)}d4 electricity damage.", Target.Self().WithAdditionalRestriction((user) => user.QEffects.All((eff) => eff.Name != "Electrify Armor") ? null: "Your armor is already electrified."))
                                 .WithActionCost(1)
                                 .WithSoundEffect(SfxName.ElectricArc)
                                 .WithEffectOnSelf((user) =>
                                 {
-                                    user.AddQEffect(new("Electrify Armor", $"You deal {(hasRevolutionaryBreakthrough ? 1 : 2)}d4 electricity damage to creatures that hit you with a melee unarmed attack or a non-reach melee weapon attack.", ExpirationCondition.ExpiresAtStartOfYourTurn, user, IllustrationName.ElectricArc)
+                                    user.AddQEffect(new("Electrify Armor", $"You deal {(hasRevolutionaryBreakthrough ? 2 : 1)}d4 electricity damage to creatures that hit you with a melee unarmed attack or a non-reach melee weapon attack.", ExpirationCondition.ExpiresAtStartOfYourTurn, user, IllustrationName.ElectricArc)
                                     {
                                         AfterYouAreTargeted = async (effect, action) =>
                                         {
@@ -2460,7 +2613,7 @@ namespace Inventor
                                                 return;
                                             }
 
-                                            await CommonSpellEffects.DealDirectDamage(null, DiceFormula.FromText($"{(hasRevolutionaryBreakthrough ? 1 : 2)}d4"), action.Owner, CheckResult.Failure, DamageKind.Electricity);
+                                            await CommonSpellEffects.DealDirectDamage(null, DiceFormula.FromText($"{(hasRevolutionaryBreakthrough ? 2 : 1)}d4"), action.Owner, CheckResult.Failure, DamageKind.Electricity);
 
                                         }
                                     });
@@ -2480,7 +2633,7 @@ namespace Inventor
                                 .WithSoundEffect(SfxName.ElectricArc)
                                 .WithEffectOnSelf(async (user) =>
                                 {
-                                    user.AddQEffect(new("Electrify Armor", $"You deal {(hasRevolutionaryBreakthrough ? 1 : 2)}d12 electricity damage to creatures that hit you with a melee unarmed attack or a non-reach melee weapon attack.", ExpirationCondition.ExpiresAtStartOfYourTurn, user, IllustrationName.ElectricArc)
+                                    user.AddQEffect(new("Electrify Armor", $"You deal {(hasRevolutionaryBreakthrough ? 2 : 1)}d12 electricity damage to creatures that hit you with a melee unarmed attack or a non-reach melee weapon attack.", ExpirationCondition.Never, user, IllustrationName.ElectricArc)
                                     {
                                         AfterYouAreTargeted = async (effect, action) =>
                                         {
@@ -2494,7 +2647,7 @@ namespace Inventor
                                                 return;
                                             }
 
-                                            await CommonSpellEffects.DealDirectDamage(null, DiceFormula.FromText($"{(hasRevolutionaryBreakthrough ? 1 : 2)}d12"), action.Owner, CheckResult.Failure, DamageKind.Electricity);
+                                            await CommonSpellEffects.DealDirectDamage(null, DiceFormula.FromText($"{(hasRevolutionaryBreakthrough ? 2 : 1)}d12"), action.Owner, CheckResult.Failure, DamageKind.Electricity);
 
                                         }
                                     });
@@ -2503,6 +2656,62 @@ namespace Inventor
                                     await MakeUnstableCheck(user);
 
                                 })).WithPossibilityGroup("Unstable");
+                        }
+                    });
+                });
+            
+            yield return new TrueFeat(helpfulTinkeringFeat, 10, "You don’t just tinker with your own innovation, you fiddle with your allies’ weapons as well (for their benefit, of course).", $"Choose an ally in your reach and one of their weapons. Attempt a Crafting check against a high DC for your level.{S.FourDegreesOfSuccess(null, "For 1 minute, the chosen ally’s Strikes with the chosen weapon gain the same offensive boost your innovation has.", null, "Your ally takes damage of the type and amount that your offensive boost normally deals on a successful Strike.")}", [InventorTrait, Trait.Manipulate, Trait.ClassFeat])
+                .WithActionCost(1)
+                .WithPrerequisite((sheet) => !sheet.HasFeat(armorInnovationArchetypeFeatName) && !sheet.HasFeat(constructInnovationArchetypeFeatName) && !sheet.HasFeat(weaponInnovationArchetypeFeatName), "You must have the Offensive Boost feature.")
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new()
+                    {
+                        ProvideActionIntoPossibilitySection = (effect, possibilitySection) =>
+                        {
+                            if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
+                            {
+                                return null;
+                            }
+
+                            return ((ActionPossibility)new CombatAction(effect.Owner, IllustrationName.LevelUp, "Helpful Tinkering", [InventorTrait, Trait.Manipulate], $"Choose an ally in your reach and one of their weapons. Attempt a Crafting check against a high DC for your level.\n\n{S.FourDegreesOfSuccess(null, "For 1 minute, the chosen ally’s Strikes with the chosen weapon gain the same offensive boost your innovation has.", null, "Your ally takes damage of the type and amount that your offensive boost normally deals on a successful Strike.")}", Target.AdjacentFriend()) { ShortDescription = $"Make a crafting check to add your offensive boost damage to an ally." }
+                            .WithActionCost(1)
+                            .WithSoundEffect(SfxName.MagicWeapon)
+                            .WithActiveRollSpecification(new ActiveRollSpecification(TaggedChecks.SkillCheck(Skill.Crafting), Checks.FlatDC(GetLevelDC(effect.Owner.Level))))
+                            .WithEffectOnEachTarget(async (action, user, target, result) =>
+                            {
+                                var offensiveBoostEffect = user.FindQEffect(OffensiveBoostID);
+
+                                if (offensiveBoostEffect == null)
+                                {
+                                    return;
+                                }
+
+                                if (offensiveBoostEffect.Tag is DamageKind damageKind)
+                                {
+                                    if (result >= CheckResult.Success)
+                                    {
+                                        target.AddQEffect(new($"Helpful Tinkering ({damageKind})", $"Your strikes deal an additional 1d6 {damageKind.ToString().ToLower()} damage.")
+                                        {
+                                            Tag = damageKind,
+                                            Illustration = IllustrationName.LevelUp,
+                                            AddExtraKindedDamageOnStrike = (_, _) =>
+                                            {
+                                                return new KindedDamage(DiceFormula.FromText("1d6", "Helpful Tinkering"), damageKind);
+                                            }
+                                        });
+                                    }
+                                    else if (result == CheckResult.CriticalFailure)
+                                    {
+                                        await CommonSpellEffects.DealDirectDamage(action, DiceFormula.FromText("1d6"), target, result, damageKind);
+                                    }
+                                }
+
+                                user.AddQEffect(new("Used Helpful Tinkering", "You can't used Helpful Tinkering again this combat.")
+                                {
+                                    PreventTakingAction = (action2) => action2.Name == "Helpful Tinkering" ? "You've already used Helpful Tinkering this combat." : null
+                                });
+                            })).WithPossibilityGroup("Inventor Actions");
                         }
                     });
                 });
@@ -2584,6 +2793,85 @@ namespace Inventor
                                 {
                                     await ExecuteLockOn(action, user, target);
                                 });
+                        }
+                    });
+                });
+
+            #endregion
+
+            #region Level 12 Feats
+
+            yield return new TrueFeat(boostModulationFeat, 12, "You aren’t satisfied with keeping to just one kind of boost from your constant tinkering, so you’ve learned to modulate between several possibilities at once.", "You can use an Interact action to change you offensive boost.", [InventorTrait, Trait.Interact, Trait.ClassFeat])
+                .WithActionCost(1)
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new()
+                    {
+                        ProvideActionIntoPossibilitySection = (effect, possibilitySection) =>
+                        {
+                            if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
+                            {
+                                return null;
+                            }
+
+                            var possibilities = new List<Possibility>();
+
+                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Acid", effect.Owner, IllustrationName.AcidSplash, DamageKind.Acid, constructInnovationFeatName));
+                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Bludgeoning", effect.Owner, IllustrationName.Club, DamageKind.Bludgeoning, constructInnovationFeatName));
+                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Cold", effect.Owner, IllustrationName.Ice, DamageKind.Cold, constructInnovationFeatName));
+                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Electricity", effect.Owner, IllustrationName.ElectricArc, DamageKind.Electricity, constructInnovationFeatName));
+                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Fire", effect.Owner, IllustrationName.FireRay, DamageKind.Fire, constructInnovationFeatName));
+                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Piercing", effect.Owner, IllustrationName.Spear, DamageKind.Piercing, constructInnovationFeatName));
+                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Slashing", effect.Owner, IllustrationName.BastardSword, DamageKind.Slashing, constructInnovationFeatName));
+
+                            return new SubmenuPossibility(new SideBySideIllustration(IllustrationName.Club, IllustrationName.BastardSword), "Boost Modulation")
+                            {
+                                Subsections =
+                                {
+                                    new PossibilitySection("Boost Modulation")
+                                    {
+                                        Possibilities = possibilities
+                                    }
+                                }
+                            }.WithPossibilityGroup("Inventor Actions");
+                            
+                            /*return ((ActionPossibility)new CombatAction(effect.Owner, new SideBySideIllustration(IllustrationName.PersistentFire, IllustrationName.PersistentAcid), "Boost Modulation", [InventorTrait, Trait.Interact], $"Choose an ally in your reach and one of their weapons. Attempt a Crafting check against a high DC for your level.\n\n{S.FourDegreesOfSuccess(null, "For 1 minute, the chosen ally’s Strikes with the chosen weapon gain the same offensive boost your innovation has.", null, "Your ally takes damage of the type and amount that your offensive boost normally deals on a successful Strike.")}", Target.AdjacentFriend()) { ShortDescription = $"Make a crafting check to add your offensive boost damage to an ally." }
+                            .WithActionCost(1)
+                            .WithSoundEffect(SfxName.MagicWeapon)
+                            .WithEffectOnEachTarget(async (action, user, target, result) =>
+                            {
+                                var offensiveBoostEffect = user.FindQEffect(OffensiveBoostID);
+
+                                if (offensiveBoostEffect == null)
+                                {
+                                    return;
+                                }
+
+                                if (offensiveBoostEffect.Tag is DamageKind damageKind)
+                                {
+                                    if (result >= CheckResult.Success)
+                                    {
+                                        target.AddQEffect(new($"Helpful Tinkering ({damageKind})", $"Your strikes deal an additional 1d6 {damageKind.ToString().ToLower()} damage.")
+                                        {
+                                            Tag = damageKind,
+                                            Illustration = IllustrationName.LevelUp,
+                                            AddExtraKindedDamageOnStrike = (_, _) =>
+                                            {
+                                                return new KindedDamage(DiceFormula.FromText("1d6", "Helpful Tinkering"), damageKind);
+                                            }
+                                        });
+                                    }
+                                    else if (result == CheckResult.CriticalFailure)
+                                    {
+                                        await CommonSpellEffects.DealDirectDamage(action, DiceFormula.FromText("1d6"), target, result, damageKind);
+                                    }
+                                }
+
+                                user.AddQEffect(new("Used Helpful Tinkering", "You can't used Helpful Tinkering again this combat.")
+                                {
+                                    PreventTakingAction = (action2) => action2.Name == "Helpful Tinkering" ? "You've already used Helpful Tinkering this combat." : null
+                                });
+                            })).WithPossibilityGroup("Inventor Actions");*/
                         }
                     });
                 });
@@ -2960,6 +3248,64 @@ namespace Inventor
             }
         }
 
+        private static CombatAction CreateBoostModulationAction(string name, Creature inventor, IllustrationName illustration, DamageKind damageKind, FeatName constructInnovationFeatName)
+        {
+            return new CombatAction(inventor, illustration, name, [InventorTrait, Trait.Interact], $"Change your offensive boost to deal {damageKind.ToString().ToLower()} damage.", Target.Self())
+                {
+                    Tag = damageKind
+                }
+                .WithActionCost(1)
+                .WithSoundEffect(SfxName.MagicWeapon)
+                .WithEffectOnSelf(async (action, user) =>
+                {
+                    if (action.Tag is DamageKind damage)
+                    {
+                        if (!user.HasFeat(constructInnovationFeatName))
+                        {
+                            user.RemoveAllQEffects((eff) => eff.Id == OffensiveBoostID);
+
+                            user.AddQEffect(new($"{damageKind} Offensive Boost", $"Your strikes deal an additional 1d6 {damageKind.ToString().ToLower()} damage.")
+                            {
+                                Id = OffensiveBoostID,
+                                Tag = damageKind,
+                                AddExtraKindedDamageOnStrike = (_, _) =>
+                                {
+                                    return new KindedDamage(DiceFormula.FromText("1d6", "Offensive Boost"), damageKind);
+                                }
+                            });
+                        }
+                        else
+                        {
+                            var construct = GetConstructCompanion(user);
+
+                            if (construct == null)
+                            {
+                                return;
+                            }
+
+                            user.RemoveAllQEffects((eff) => eff.Id == OffensiveBoostID);
+                            construct.RemoveAllQEffects((eff) => eff.Id == OffensiveBoostID);
+
+                            construct.AddQEffect(new($"{damageKind} Offensive Boost", $"Your strikes deal an additional 1d6 {damageKind.ToString().ToLower()} damage.")
+                            {
+                                Id = OffensiveBoostID,
+                                AddExtraKindedDamageOnStrike = (_, _) =>
+                                {
+                                    return new KindedDamage(DiceFormula.FromText("1d6", "Offensive Boost"), damageKind);
+                                }
+                            });
+
+                            user.AddQEffect(new()
+                            {
+                                Id = OffensiveBoostID,
+                                Name = $"{damageKind} Offensive Boost",
+                                Tag = damageKind
+                            });
+                        }
+                    }
+                });
+        }
+
         private static CombatAction CreateConstructExplodeAction(string name, Creature inventor, int radius, DamageKind damageKind)
         {
             return new CombatAction(inventor, IllustrationName.BurningHands, name, [damageKind == DamageKind.Acid ? Trait.Acid : damageKind == DamageKind.Cold ? Trait.Cold : damageKind == DamageKind.Electricity ? Trait.Electricity : Trait.Fire, InventorTrait, Trait.Manipulate, UnstableTrait], $"You intentionally take your innovation beyond normal safety limits, making it explode and damage nearby creatures without damaging the innovation... hopefully. The explosion deals {(inventor.Level == 1 ? "2" : inventor.Level)}d6 {damageKind.ToString().ToLower()} damage with a basic Reflex save to all creatures in a {radius * 5}-foot emanation around your construct companion.", Target.Self().WithAdditionalRestriction((user) => GetConstructCompanion(user) == null ? "Your innovation is gone." : null)) { ShortDescription = $"Deal {(inventor.Level == 1 ? "2" : inventor.Level)}d6 {damageKind.ToString().ToLower()} damage with a basic Reflex save to all creatures inin a {radius * 5}-foot emanation around your construct." }
@@ -3119,6 +3465,8 @@ namespace Inventor
                 {
                     featUser.AddQEffect(new($"{damageKind} Offensive Boost", $"Your strikes deal an additional 1d6 {damageKind.ToString().ToLower()} damage.")
                     {
+                        Id = OffensiveBoostID,
+                        Tag = damageKind,
                         AddExtraKindedDamageOnStrike = (_, _) =>
                         {
                             return new KindedDamage(DiceFormula.FromText("1d6", "Offensive Boost"), damageKind);
@@ -3140,6 +3488,7 @@ namespace Inventor
                         {
                             companion.AddQEffect(new($"{damageKind} Offensive Boost", $"Your strikes deal an additional 1d6 {damageKind.ToString().ToLower()} damage.")
                             {
+                                Id = OffensiveBoostID,
                                 AddExtraKindedDamageOnStrike = (_, _) =>
                                 {
                                     return new KindedDamage(DiceFormula.FromText("1d6", "Offensive Boost"), damageKind);
@@ -3147,7 +3496,17 @@ namespace Inventor
                             });
                         }
                     };
-                });
+                })
+                .WithOnCreature((Creature featUser) =>
+                {
+                    //Used for Helpful Tinkering to grab the damage type of the offensive boost.
+                    featUser.AddQEffect(new()
+                    {
+                        Id = OffensiveBoostID,
+                        Name = $"{damageKind} Offensive Boost",
+                        Tag = damageKind
+                    });
+                }); ;
         }
 
         private static Feat GenerateVariableCoreFeat(DamageKind damageKind)
