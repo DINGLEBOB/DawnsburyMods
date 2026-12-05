@@ -1,5 +1,4 @@
-﻿using Dawnsbury;
-using Dawnsbury.Audio;
+﻿using Dawnsbury.Audio;
 using Dawnsbury.Core;
 using Dawnsbury.Core.Animations.AuraAnimations;
 using Dawnsbury.Core.Animations.Movement;
@@ -20,6 +19,7 @@ using Dawnsbury.Core.Mechanics.Damage;
 using Dawnsbury.Core.Mechanics.Enumerations;
 using Dawnsbury.Core.Mechanics.ReactiveAttacks;
 using Dawnsbury.Core.Mechanics.Targeting;
+using Dawnsbury.Core.Mechanics.Targeting.TargetingRequirements;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
 using Dawnsbury.Core.Mechanics.Zoning;
@@ -40,6 +40,8 @@ namespace Inventor
         public static QEffectId ConstructCompanionID = ModManager.RegisterEnumMember<QEffectId>("ConstructCompanion");
 
         public static QEffect ConstructCompanion = new() { Id = ConstructCompanionID };
+
+        public static QEffectId UnstableRedundanciesID = ModManager.RegisterEnumMember<QEffectId>("UnstableRedundancies");
 
         public static QEffectId UsedUnstableID = ModManager.RegisterEnumMember<QEffectId>("UsedUnstable");
 
@@ -106,7 +108,7 @@ namespace Inventor
             var antimagicPlatingFeat = ModManager.RegisterFeatName("InventorAntimagicPlating", "Antimagic Plating");
             var densePlatingFeat = ModManager.RegisterFeatName("InventorDensePlating", "Dense Plating");
             var durableConstructionFeat = ModManager.RegisterFeatName("InventorDurableConstruction", "Durable Construction");
-            //var enhancedResistanceFeat = ModManager.RegisterFeatName("InventorEnhancedResistance", "Enhanced Resistance");
+            var enhancedResistanceFeat = ModManager.RegisterFeatName("InventorEnhancedResistance", "Enhanced Resistance");
             var flightChassisFeat = ModManager.RegisterFeatName("InventorFlightChassis", "Flight Chassis");
             var hyperBoostersFeat = ModManager.RegisterFeatName("InventorHyperBoosters", "Hyper Boosters");
             var inconspicuousAppearanceFeat = ModManager.RegisterFeatName("InventorInconspicuousAppearance", "Inconspicuous Appearance");
@@ -133,9 +135,11 @@ namespace Inventor
             var advancedConstructCompanionFeat = ModManager.RegisterFeatName("InventorAdvancedConstructCompanion", "Advanced Construct Companion");
             var boostModulationFeat = ModManager.RegisterFeatName("InventorBoostModulation", "Boost Modulation");
             var constructCompanionFeat = ModManager.RegisterFeatName("InventorConstructCompanion", "Construct Companion");
+            var deepFreezeFeat = ModManager.RegisterFeatName("InventorDeepFreeze", "Deep Freeze");
             var distractingExplosionFeat = ModManager.RegisterFeatName("InventorDistractingExplosion", "Distracting Explosion");
             var electrifyArmorFeat = ModManager.RegisterFeatName("InventorElectrifyArmor", "Electrify Armor");
             var explosiveLeapFeat = ModManager.RegisterFeatName("InventorExplosiveLeap", "Explosive Leap");
+            var explosiveManeuverFeat = ModManager.RegisterFeatName("InventorExplosiveManeuver", "Explosive Maneuver");
             var flingAcidFeat = ModManager.RegisterFeatName("InventorFlingAcid", "Fling Acid");
             var flyingShieldFeat = ModManager.RegisterFeatName("InventorFlyingShield", "Flying Shield");
             var gigatonStrikeFeat = ModManager.RegisterFeatName("InventorGigatonStrike", "Gigaton Strike");
@@ -147,10 +151,13 @@ namespace Inventor
             var megatonStrikeFeat = ModManager.RegisterFeatName("InventorMegatonStrike", "Megaton Strike");
             var megavoltFeat = ModManager.RegisterFeatName("InventorMegavolt", "Megavolt");
             var overdriveAllyFeat = ModManager.RegisterFeatName("InventorOverdriveAlly", "Overdrive Ally");
+            var paragonCompanionFeat = ModManager.RegisterFeatName("InventorParagonCompanion", "Paragon Companion");
             var reactiveShieldFeat = ModManager.RegisterFeatName("InventorReactiveShieldInventor", "Reactive Shield");
             var searingRestorationFeat = ModManager.RegisterFeatName("InventorSearingRestoration", "Searing Restoration");
+            var sharedOverdriveFeat = ModManager.RegisterFeatName("InventorSharedOverdrive", "Shared Overdrive");
             var soaringArmorFeat = ModManager.RegisterFeatName("InventorSoaringArmor", "Soaring Armor");
             var tamperFeat = ModManager.RegisterFeatName("InventorTamper", "Tamper");
+            var unstableRedundanciesFeat = ModManager.RegisterFeatName("InventorUnstableRedundancies", "Unstable Redundancies");
             var variableCoreFeat = ModManager.RegisterFeatName("InventorVariableCore", "Variable Core");
             var visualFidelityFeat = ModManager.RegisterFeatName("InventorVisualFidelity", "Visual Fidelity");
 
@@ -230,7 +237,13 @@ namespace Inventor
                 "{b}Level 6:{/b} Inventor feat\n" +
                 "{b}Level 7:{/b} Breakthough innovation, expert reflexes, general feat, master overdrive {i}(you become a master in Crafting and you deal an additional damage when you overdrive){/i}, skill increase, weapon specialization {i}(you deal 2 additional damage with weapons and unarmed attacks in which you are an expert; this damage increases to 3 if you're a master, and to 4 if you're legendary){/i}\n" +
                 "{b}Level 8:{/b} Inventor feat\n" +
-                "{b}Level 9:{/b} Ancestry feat, inventive expertise {i}(your inventor class DC increases to expert){/i}, offensive boost {i}(your strikes deal an additional 1d6 damage of a type of your choice){/i}, skill increase";
+                "{b}Level 9:{/b} Ancestry feat, inventive expertise {i}(your inventor class DC increases to expert){/i}, offensive boost {i}(your strikes deal an additional 1d6 damage of a type of your choice){/i}, skill increase\n" +
+                "{b}Level 10:{/b} Ability boosts, inventor feat\n" +
+                "{b}Level 11:{/b} General feat, skill increase, resolve {i}(Your proficiency rank for Will saves increases to master. When you roll a success on a Will save, you get a critical success instead.){/i}, expert in unarmored defense, light armor and medium armor\n" +
+                "{b}Level 12:{/b} Inventor feat\n" +
+                "{b}Level 13:{/b} Ancestry feat, expert in perception, inventor weapon master {i}(You become an expert in simple weapons, martial weapons, and all unarmed strikes.{/i}, skill increase\n" +
+                "{b}Level 14:{/b} Inventor feat\n" +
+                "{b}Level 15:{/b} Ability boosts, general feat, greater weapon specialization {i}(you deal 4 additional damage with weapons and unarmed attacks in which you are an expert; this damage increases to 6 if you're a master, and to 8 if you're legendary){/i}, legendary overdrive {i}(you become a legendary in Crafting and you deal an additional damage when you overdrive){/i}, revolutionary innovation, skill increase";
 
             #endregion
 
@@ -238,7 +251,7 @@ namespace Inventor
 
             #region Innovation Feats
             
-            var armorInnovationFeat = new Feat(armorInnovationFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "", [], null).WithOnSheet(delegate (CalculatedCharacterSheetValues values)
+            var armorInnovationFeat = new Feat(armorInnovationFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "Whenever you gain a class feature that grants you expert or greater proficiency in any type of armor, you also gain that proficiency in the armor types granted to you by this feat.", [], null).WithOnSheet(delegate (CalculatedCharacterSheetValues values)
             {
                 values.SetProficiency(Trait.HeavyArmor, Proficiency.Trained);
 
@@ -382,7 +395,7 @@ namespace Inventor
 
                         var user = explodeQEffect.Owner;
 
-                        var variableCore = user.QEffects.Where((effect) => effect.Id == VariableCoreEffectID).FirstOrDefault();
+                        var variableCore = user.QEffects.FirstOrDefault((effect) => effect.Id == VariableCoreEffectID);
                         var damageKind = DamageKind.Fire;
 
                         if (variableCore != null && variableCore.Tag != null)
@@ -453,20 +466,17 @@ namespace Inventor
                         .WithActiveRollSpecification(new ActiveRollSpecification(TaggedChecks.SkillCheck(Skill.Crafting), Checks.FlatDC(GetLevelDC(user.Level))))
                         .WithEffectOnEachTarget(async (CombatAction overdrive, Creature user, Creature _, CheckResult result) =>
                         {
-                            //var result = CommonSpellEffects.RollCheck("Overdrive", TaggedChecks.SkillCheck(Skill.Crafting), Checks.FlatDC(GetLevelDC(user.Level))), user, user);
-                            //var result = CommonSpellEffects.RollCheck("Overdrive", new ActiveRollSpecification(TaggedChecks.SkillCheck(Skill.Crafting), Checks.FlatDC(GetLevelDC(user.Level))), user, user);
-                            
                             var companion = user.HasFeat(constructInnovationFeatName) ? GetConstructCompanion(user) : null;
 
                             if (result == CheckResult.CriticalSuccess)
                             {
-                                user.RemoveAllQEffects((effect) => effect.Name == "Overdrive");
+                                user.RemoveAllQEffects((effect) => effect.Id == OverdrivedID);
 
                                 var overdriveQEffect = new QEffect()
                                 {
                                     Name = "Critical Overdrive",
                                     Illustration = IllustrationName.Swords,
-                                    Description = $"You deal an extra {(creature.Abilities.Intelligence + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0)) + creature.Abilities.Intelligence} damage with strikes.",
+                                    Description = $"You deal an extra {(creature.Abilities.Intelligence + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0))} damage with strikes.",
                                     Id = OverdrivedID,
                                     YouDealDamageWithStrike = (QEffect effect, CombatAction action, DiceFormula diceFormula, Creature target) =>
                                     {
@@ -478,7 +488,7 @@ namespace Inventor
 
                                 if (companion != null)
                                 {
-                                    companion.RemoveAllQEffects((effect) => effect.Name == "Overdrive");
+                                    companion.RemoveAllQEffects((effect) => effect.Id == OverdrivedID);
                                     companion.AddQEffect(overdriveQEffect);
                                 }
 
@@ -486,13 +496,13 @@ namespace Inventor
                             }
                             else if (result == CheckResult.Success)
                             {
-                                user.RemoveAllQEffects((effect) => effect.Name == "Overdrive");
+                                user.RemoveAllQEffects((effect) => effect.Id == OverdrivedID);
 
                                 var overdriveQEffect = new QEffect()
                                 {
                                     Name = "Overdrive",
                                     Illustration = new SideBySideIllustration(IllustrationName.GravityWeapon, IllustrationName.Swords),
-                                    Description = $"You deal an extra {(creature.Abilities.Intelligence / 2 + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0)) + creature.Abilities.Intelligence} damage with strikes.",
+                                    Description = $"You deal an extra {(creature.Abilities.Intelligence / 2 + (creature.Level >= 3 ? (creature.Level >= 7 ? (creature.Level >= 15 ? 3 : 2) : 1) : 0))} damage with strikes.",
                                     Id = OverdrivedID,
                                     YouDealDamageWithStrike = (QEffect effect, CombatAction action, DiceFormula diceFormula, Creature target) =>
                                     {
@@ -504,19 +514,19 @@ namespace Inventor
 
                                 if (companion != null)
                                 {
-                                    companion.RemoveAllQEffects((effect) => effect.Name == "Overdrive");
+                                    companion.RemoveAllQEffects((effect) => effect.Id == OverdrivedID);
                                     companion.AddQEffect(overdriveQEffect);
                                 }
                             }
                             else if (result == CheckResult.CriticalFailure)
                             {
-                                if (!user.QEffects.All((effect) => effect.Name != "Overdrive"))
+                                if (user.HasEffect(OverdrivedID))
                                 {
-                                    user.RemoveAllQEffects((effect) => effect.Name == "Overdrive");
+                                    user.RemoveAllQEffects((effect) => effect.Id == OverdrivedID);
 
                                     if (companion != null)
                                     {
-                                        companion.RemoveAllQEffects((effect) => effect.Name == "Overdrive");
+                                        companion.RemoveAllQEffects((effect) => effect.Id ==  OverdrivedID);
                                     }
                                 }
                                 else
@@ -657,8 +667,8 @@ namespace Inventor
                 creature.AddQEffect(QEffect.DamageResistance(DamageKind.Negative, creature.Level / 2 + 3));
                 creature.AddQEffect(QEffect.DamageResistance(DamageKind.Good, creature.Level / 2 + 3));
                 creature.AddQEffect(QEffect.DamageResistance(DamageKind.Evil, creature.Level / 2 + 3));
-                creature.AddQEffect(QEffect.DamageResistance(DamageKind.Lawful, creature.Level / 2 + 5));
-                creature.AddQEffect(QEffect.DamageResistance(DamageKind.Chaotic, creature.Level / 2 + 5));
+                creature.AddQEffect(QEffect.DamageResistance(DamageKind.Lawful, creature.Level / 2 + 3));
+                creature.AddQEffect(QEffect.DamageResistance(DamageKind.Chaotic, creature.Level / 2 + 3));
             });
 
             yield return new Feat(phlogistonicRegulatorFeat, "A layer of insulation in your armor protects you from rapid temperature fluctuations.", "You gain resistance equal to 2 + half your level to cold and fire damage.", new() { modificationTrait, initialModificationTrait, armorTrait }, null).WithOnCreature(delegate (Creature creature)
@@ -817,6 +827,39 @@ namespace Inventor
                     }
                 };
             });
+
+            yield return new Feat(enhancedResistanceFeat, "You’ve improved upon your initial modification’s ability to resist damage.", "The resistance from your initial armor modification adds your full level, instead of half your level (for instance, phlogistonic regulator’s resistance would increase to your level).", new() { modificationTrait, breakthroughModificationTrait, armorTrait }, null)
+                .WithPrerequisite(value => value.HasFeat(harmonicOscillatorFeat) || value.HasFeat(metallicReactanceFeat) || value.HasFeat(otherworldlyProtectionFeat) || value.HasFeat(phlogistonicRegulatorFeat), "You must have the harmonic oscillator, metallic reactance, otherworldly protection, or phlogistonic regulator modification.")
+                .WithOnCreature(delegate (Creature creature)
+                {
+                    if (creature.HasFeat(harmonicOscillatorFeat))
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Force, creature.Level + 5));
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Sonic, creature.Level + 5));
+                    }
+
+                    if (creature.HasFeat(metallicReactanceFeat))
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Acid, creature.Level + 5));
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Electricity, creature.Level + 5));
+                    }
+
+                    if (creature.HasFeat(otherworldlyProtectionFeat))
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Negative, creature.Level + 3));
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Good, creature.Level + 3));
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Evil, creature.Level + 3));
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Lawful, creature.Level + 3));
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Chaotic, creature.Level + 3));
+                    }
+
+                    if (creature.HasFeat(phlogistonicRegulatorFeat))
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Cold, creature.Level + 2));
+                        creature.AddQEffect(QEffect.DamageResistance(DamageKind.Fire, creature.Level + 2));
+                    }
+                    
+                });
 
             yield return new Feat(flightChassisFeat, "You fit your construct with a means of flight, such as adding rotors or rebuilding it with wings and a lightweight construction.", "Your innovation gains a fly Speed of 25 feet.", new() { modificationTrait, breakthroughModificationTrait, constructTrait }, null).WithOnSheet((CalculatedCharacterSheetValues sheet) =>
             {
@@ -1166,14 +1209,7 @@ namespace Inventor
                         companion.Proficiencies.Set(Trait.Performance, Proficiency.Legendary);
                         companion.Proficiencies.Set(Trait.Society, Proficiency.Legendary);
 
-                        companion.Skills.Set(Skill.Arcana, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Arcana).ToNumber(companion.Level));
-                        companion.Skills.Set(Skill.Crafting, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Crafting).ToNumber(companion.Level));
-                        companion.Skills.Set(Skill.Deception, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Deception).ToNumber(companion.Level));
-                        companion.Skills.Set(Skill.Diplomacy, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Diplomacy).ToNumber(companion.Level));
-                        companion.Skills.Set(Skill.Intimidation, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Intimidation).ToNumber(companion.Level));
-                        companion.Skills.Set(Skill.Occultism, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Occultism).ToNumber(companion.Level));
-                        companion.Skills.Set(Skill.Performance, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Performance).ToNumber(companion.Level));
-                        companion.Skills.Set(Skill.Society, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Society).ToNumber(companion.Level));
+                        RecalculateCompanionSkills(companion);
                     }
                 };
             }).WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(marvelousGearsFeat), "You must have the Marvelous Gears modification.");
@@ -1823,6 +1859,7 @@ namespace Inventor
                     companion.Defenses.Set(Defense.Fortitude, companion.Abilities.Constitution + companion.Proficiencies.Get(Trait.Fortitude).ToNumber(companion.Level));
                     companion.Defenses.Set(Defense.Reflex, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Reflex).ToNumber(companion.Level));
                     companion.Defenses.Set(Defense.Will, companion.Abilities.Wisdom + companion.Proficiencies.Get(Trait.Will).ToNumber(companion.Level));
+                    companion.Defenses.Set(Defense.AC, 10 + companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.UnarmoredDefense).ToNumber(companion.Level));
 
                     companion.Skills.Set(Skill.Acrobatics, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Acrobatics).ToNumber(companion.Level));
                     companion.Skills.Set(Skill.Athletics, companion.Abilities.Strength + companion.Proficiencies.Get(Trait.Athletics).ToNumber(companion.Level));
@@ -2077,58 +2114,55 @@ namespace Inventor
             .WithActionCost(2)
             .WithOnCreature(delegate (Creature creature)
             {
-                if (!creature.HasFeat(constructInnovationFeatName) && !creature.HasFeat(constructInnovationArchetypeFeatName))
+                creature.AddQEffect(new()
                 {
-                    creature.AddQEffect(new()
+                    ProvideMainAction = delegate (QEffect qEffect)
                     {
-                        ProvideMainAction = delegate (QEffect qEffect)
+                        return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.LightningBolt, "Megavolt", [Trait.Electricity, InventorTrait, Trait.Manipulate], $"You bleed off some electric power from your innovation in the shape of a damaging bolt. The explosion deals {qEffect.Owner.Level / 2}d4 electricity damage with a basic Reflex save to all creatures in a 20-foot line.", Target.Line(4)) { ShortDescription = $"Deal {qEffect.Owner.Level / 2}d4 electricity damage with a basic Reflex save to all creatures in a 20-foot line." }
+                            .WithActionCost(2)
+                            .WithSoundEffect(SfxName.ElectricBlast)
+                            .WithSavingThrow(new SavingThrow(Defense.Reflex, qEffect.Owner.ClassDC(InventorTrait)))
+                            .WithEffectOnEachTarget(async delegate (CombatAction explode, Creature user, Creature target, CheckResult result)
+                            {
+                                await CommonSpellEffects.DealBasicDamage(explode, user, target, result, $"{user.Level / 2}d4", DamageKind.Electricity);
+                            });
+                    },
+                    ProvideActionIntoPossibilitySection = delegate (QEffect qEffect, PossibilitySection possibilitySection)
+                    {
+                        if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
                         {
-                            return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.LightningBolt, "Megavolt", [Trait.Electricity, InventorTrait, Trait.Manipulate], $"You bleed off some electric power from your innovation in the shape of a damaging bolt. The explosion deals {qEffect.Owner.Level / 2}d4 electricity damage with a basic Reflex save to all creatures in a 20-foot line.", Target.Line(4)) { ShortDescription = $"Deal {qEffect.Owner.Level / 2}d4 electricity damage with a basic Reflex save to all creatures in a 20-foot line." }
-                                .WithActionCost(2)
-                                .WithSoundEffect(SfxName.ElectricBlast)
-                                .WithSavingThrow(new SavingThrow(Defense.Reflex, qEffect.Owner.ClassDC(InventorTrait)))
-                                .WithEffectOnEachTarget(async delegate (CombatAction explode, Creature user, Creature target, CheckResult result)
-                                {
-                                    await CommonSpellEffects.DealBasicDamage(explode, user, target, result, $"{user.Level / 2}d4", DamageKind.Electricity);
-                                });
-                        },
-                        ProvideActionIntoPossibilitySection = delegate (QEffect qEffect, PossibilitySection possibilitySection)
-                        {
-                            if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
-                            {
-                                return null;
-                            }
-
-                            var user = qEffect.Owner;
-
-                            var possibilities = new List<Possibility>();
-
-                            if (creature.Level < 7)
-                            {
-                                return ((ActionPossibility)CreateMegavoltAction("Unsable Megavolt", user, 12)).WithPossibilityGroup("Unstable");
-                            }
-
-                            possibilities.Add((ActionPossibility)CreateMegavoltAction("60-Foot Megavolt", user, 12));
-                            possibilities.Add((ActionPossibility)CreateMegavoltAction("90-Foot Megavolt", user, 18));
-
-                            if (creature.Level >= 15)
-                            {
-                                possibilities.Add((ActionPossibility)CreateMegavoltAction("120-Foot Megavolt", user, 24));
-                            }
-
-                            return new SubmenuPossibility(IllustrationName.LightningBolt, "Megavolt")
-                            {
-                                Subsections =
-                                {
-                                    new PossibilitySection("Megavolt")
-                                    {
-                                        Possibilities = possibilities
-                                    }
-                                }
-                            }.WithPossibilityGroup("Unstable");
+                            return null;
                         }
-                    });
-                }
+
+                        var user = qEffect.Owner;
+
+                        var possibilities = new List<Possibility>();
+
+                        if (creature.Level < 7)
+                        {
+                            return ((ActionPossibility)CreateMegavoltAction("Unsable Megavolt", user, 12)).WithPossibilityGroup("Unstable");
+                        }
+
+                        possibilities.Add((ActionPossibility)CreateMegavoltAction("60-Foot Megavolt", user, 12));
+                        possibilities.Add((ActionPossibility)CreateMegavoltAction("90-Foot Megavolt", user, 18));
+
+                        if (creature.Level >= 15)
+                        {
+                            possibilities.Add((ActionPossibility)CreateMegavoltAction("120-Foot Megavolt", user, 24));
+                        }
+
+                        return new SubmenuPossibility(IllustrationName.LightningBolt, "Megavolt (Unstable")
+                        {
+                            Subsections =
+                            {
+                                new PossibilitySection("Megavolt (Unstable")
+                                {
+                                    Possibilities = possibilities
+                                }
+                            }
+                        }.WithPossibilityGroup("Unstable");
+                    }
+                });
             })
             .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
             {
@@ -2173,11 +2207,11 @@ namespace Inventor
                                     possibilities.Add((ActionPossibility)CreateConstructMegavoltAction("120-Foot Megavolt", inventor, user, 24));
                                 }
 
-                                return new SubmenuPossibility(IllustrationName.LightningBolt, "Megavolt")
+                                return new SubmenuPossibility(IllustrationName.LightningBolt, "Megavolt (Unstable)")
                                 {
                                     Subsections =
                                     {
-                                        new PossibilitySection("Megavolt")
+                                        new PossibilitySection("Megavolt (Unstable)")
                                         {
                                             Possibilities = possibilities
                                         }
@@ -2322,11 +2356,18 @@ namespace Inventor
 
                     companion.AddQEffect(new QEffect()
                     {
-                        BonusToDamage = delegate (QEffect self, CombatAction action, Creature target)
+                        BonusToDamage = (QEffect self, CombatAction action, Creature target) =>
                         {
                             if (action.Item == null)
                             {
                                 return null;
+                            }
+
+                            var inventor = GetInventor(self.Owner);
+
+                            if (inventor != null && inventor.HasFeat(paragonCompanionFeat))
+                            {
+                                return new Bonus(4, BonusType.Untyped, "Paragon Construct Companion");
                             }
 
                             return new Bonus(2, BonusType.Untyped, "Incredible Construct Companion");
@@ -2341,12 +2382,9 @@ namespace Inventor
                     companion.Defenses.Set(Defense.Fortitude, companion.Abilities.Constitution + companion.Proficiencies.Get(Trait.Fortitude).ToNumber(companion.Level));
                     companion.Defenses.Set(Defense.Reflex, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Reflex).ToNumber(companion.Level));
                     companion.Defenses.Set(Defense.Will, companion.Abilities.Wisdom + companion.Proficiencies.Get(Trait.Will).ToNumber(companion.Level));
+                    companion.Defenses.Set(Defense.AC, 10 + companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.UnarmoredDefense).ToNumber(companion.Level));
 
-                    companion.Skills.Set(Skill.Acrobatics, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Acrobatics).ToNumber(companion.Level));
-                    companion.Skills.Set(Skill.Athletics, companion.Abilities.Strength + companion.Proficiencies.Get(Trait.Athletics).ToNumber(companion.Level));
-                    companion.Skills.Set(Skill.Intimidation, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Intimidation).ToNumber(companion.Level));
-                    companion.Skills.Set(Skill.Stealth, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Stealth).ToNumber(companion.Level));
-                    companion.Skills.Set(Skill.Survival, companion.Abilities.Wisdom + companion.Proficiencies.Get(Trait.Survival).ToNumber(companion.Level));
+                    RecalculateCompanionSkills(companion);
                 };
             });
 
@@ -2381,10 +2419,10 @@ namespace Inventor
                             return null;
                         }
 
-                        return (ActionPossibility)new CombatAction(user, new SideBySideIllustration(IllustrationName.Throw, IllustrationName.Swords), "Overdrive Ally", [InventorTrait, Trait.Manipulate], "Choose an ally within 30 feet. Until the end of their next turn, that ally's Strikes deal additional damage equal to half your Intelligence modifier, or your full Intelligence modifier if you were in critical overdrive.", Target.RangedFriend(6).WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => (!user.HasEffect(OverdrivedID) || user.Name == target.Name) ? Usability.CommonReasons.NotUsableForComplexReason : Usability.Usable)) {  }
+                        return (ActionPossibility)new CombatAction(user, new SideBySideIllustration(IllustrationName.Throw, IllustrationName.Swords), "Overdrive Ally", [InventorTrait, Trait.Manipulate], "Choose an ally within 30 feet. Until the end of their next turn, that ally's Strikes deal additional damage equal to half your Intelligence modifier, or your full Intelligence modifier if you were in critical overdrive.", Target.RangedFriend(6).WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => (!user.HasEffect(OverdrivedID) ? Usability.NotUsable("You must be in overdrive.") : (user.Name == target.Name ? Usability.NotUsableOnThisCreature("You can't share your overdrive with yourself.") : Usability.Usable))))//(!user.HasEffect(OverdrivedID) || user.Name == target.Name) ? Usability.CommonReasons.NotUsableForComplexReason : Usability.Usable))
                         .WithActionCost(1)
-                        .WithSoundEffect(Dawnsbury.Audio.SfxName.ElementalBlastMetal)
-                        .WithEffectOnEachTarget(async delegate (CombatAction overdriveAlly, Creature user, Creature target, CheckResult result)
+                        .WithSoundEffect(SfxName.ElementalBlastMetal)
+                        .WithEffectOnEachTarget(async (CombatAction overdriveAlly, Creature user, Creature target, CheckResult result) =>
                         {
                             var overdriveQEffect = user.FindQEffect(OverdrivedID);
 
@@ -2400,24 +2438,48 @@ namespace Inventor
                                 damage = user.Abilities.Intelligence;
                             }
 
-                            var overDriveAllyTargetEffect = target.QEffects.FirstOrDefault((QEffect qf) => qf.Name == "Overdrive Ally");
+                            var overDriveAllyTargetEffect = target.QEffects.FirstOrDefault((eff) => eff.Name == "Overdrive Ally" || eff.Name == "Shared Overdrive");
 
-                            if (overDriveAllyTargetEffect != null && (int)overDriveAllyTargetEffect.Tag! >= damage)
+                            if (overDriveAllyTargetEffect != null)
                             {
-                                return;
-                            }
-                            else if (overDriveAllyTargetEffect != null)
-                            {
+                                if ((int)overDriveAllyTargetEffect.Tag! >= damage)
+                                {
+                                    return;
+                                }
+
+                                if (overDriveAllyTargetEffect.Name == "Shared Overdrive")
+                                {
+                                    if (await user.Battle.AskForConfirmation(user, overdriveAlly.Illustration, $"{target.Name} is under the effect of Shared Overdrive. Do you want to replace it?", "Yes", "No") == false)
+                                    {
+                                        user.Actions.RevertExpendingOfResources(overdriveAlly.ActuallySpentActions, overdriveAlly);
+
+                                        return;
+                                    }
+                                }
+
                                 target.RemoveAllQEffects((qf) => qf == overDriveAllyTargetEffect);
+                            }
+
+                            var sharedOverdrive = false;
+
+                            if (user.HasFeat(sharedOverdriveFeat) && user.QEffects.All((eff) => eff.Name != "Used Shared Overdrive"))
+                            {
+                                user.AddQEffect(new("Used Shared Overdrive", "You used Shared Overdrive this combat.")
+                                {
+                                    Illustration = overdriveAlly.Illustration
+                                });
+
+                                sharedOverdrive = true;
                             }
 
                             target.AddQEffect(new QEffect()
                             {
-                                Name = "Overdrive Ally",
+                                Name = sharedOverdrive ? "Shared Overdrive" : "Overdrive Ally",
                                 Illustration = new SideBySideIllustration(IllustrationName.Throw, IllustrationName.Swords),
                                 Owner = target,
                                 Source = user,
                                 Tag = damage,
+                                ExpiresAt = sharedOverdrive ? ExpirationCondition.Never : ExpirationCondition.ExpiresAtEndOfYourTurn,
                                 Description = $"You deal an additional {damage} damage with strikes.",
                                 BonusToDamage = (QEffect effect, CombatAction combatAction, Creature owner) =>
                                 {
@@ -2428,7 +2490,7 @@ namespace Inventor
 
                                     return new Bonus(damage, BonusType.Untyped, "Overdrive Ally");
                                 }
-                            }.WithExpirationAtEndOfOwnerTurn());
+                            });
                         });
                     }
                 });
@@ -2814,15 +2876,16 @@ namespace Inventor
                                 return null;
                             }
 
-                            var possibilities = new List<Possibility>();
-
-                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Acid", effect.Owner, IllustrationName.AcidSplash, DamageKind.Acid, constructInnovationFeatName));
-                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Bludgeoning", effect.Owner, IllustrationName.Club, DamageKind.Bludgeoning, constructInnovationFeatName));
-                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Cold", effect.Owner, IllustrationName.Ice, DamageKind.Cold, constructInnovationFeatName));
-                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Electricity", effect.Owner, IllustrationName.ElectricArc, DamageKind.Electricity, constructInnovationFeatName));
-                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Fire", effect.Owner, IllustrationName.FireRay, DamageKind.Fire, constructInnovationFeatName));
-                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Piercing", effect.Owner, IllustrationName.Spear, DamageKind.Piercing, constructInnovationFeatName));
-                            possibilities.Add((ActionPossibility)CreateBoostModulationAction("Slashing", effect.Owner, IllustrationName.BastardSword, DamageKind.Slashing, constructInnovationFeatName));
+                            var possibilities = new List<Possibility>
+                            {
+                                (ActionPossibility)CreateBoostModulationAction("Acid", effect.Owner, IllustrationName.AcidSplash, DamageKind.Acid, constructInnovationFeatName),
+                                (ActionPossibility)CreateBoostModulationAction("Bludgeoning", effect.Owner, IllustrationName.Club, DamageKind.Bludgeoning, constructInnovationFeatName),
+                                (ActionPossibility)CreateBoostModulationAction("Cold", effect.Owner, IllustrationName.Ice, DamageKind.Cold, constructInnovationFeatName),
+                                (ActionPossibility)CreateBoostModulationAction("Electricity", effect.Owner, IllustrationName.ElectricArc, DamageKind.Electricity, constructInnovationFeatName),
+                                (ActionPossibility)CreateBoostModulationAction("Fire", effect.Owner, IllustrationName.FireRay, DamageKind.Fire, constructInnovationFeatName),
+                                (ActionPossibility)CreateBoostModulationAction("Piercing", effect.Owner, IllustrationName.Spear, DamageKind.Piercing, constructInnovationFeatName),
+                                (ActionPossibility)CreateBoostModulationAction("Slashing", effect.Owner, IllustrationName.BastardSword, DamageKind.Slashing, constructInnovationFeatName)
+                            };
 
                             return new SubmenuPossibility(new SideBySideIllustration(IllustrationName.Club, IllustrationName.BastardSword), "Boost Modulation")
                             {
@@ -2834,47 +2897,317 @@ namespace Inventor
                                     }
                                 }
                             }.WithPossibilityGroup("Inventor Actions");
-                            
-                            /*return ((ActionPossibility)new CombatAction(effect.Owner, new SideBySideIllustration(IllustrationName.PersistentFire, IllustrationName.PersistentAcid), "Boost Modulation", [InventorTrait, Trait.Interact], $"Choose an ally in your reach and one of their weapons. Attempt a Crafting check against a high DC for your level.\n\n{S.FourDegreesOfSuccess(null, "For 1 minute, the chosen ally’s Strikes with the chosen weapon gain the same offensive boost your innovation has.", null, "Your ally takes damage of the type and amount that your offensive boost normally deals on a successful Strike.")}", Target.AdjacentFriend()) { ShortDescription = $"Make a crafting check to add your offensive boost damage to an ally." }
-                            .WithActionCost(1)
-                            .WithSoundEffect(SfxName.MagicWeapon)
-                            .WithEffectOnEachTarget(async (action, user, target, result) =>
-                            {
-                                var offensiveBoostEffect = user.FindQEffect(OffensiveBoostID);
-
-                                if (offensiveBoostEffect == null)
-                                {
-                                    return;
-                                }
-
-                                if (offensiveBoostEffect.Tag is DamageKind damageKind)
-                                {
-                                    if (result >= CheckResult.Success)
-                                    {
-                                        target.AddQEffect(new($"Helpful Tinkering ({damageKind})", $"Your strikes deal an additional 1d6 {damageKind.ToString().ToLower()} damage.")
-                                        {
-                                            Tag = damageKind,
-                                            Illustration = IllustrationName.LevelUp,
-                                            AddExtraKindedDamageOnStrike = (_, _) =>
-                                            {
-                                                return new KindedDamage(DiceFormula.FromText("1d6", "Helpful Tinkering"), damageKind);
-                                            }
-                                        });
-                                    }
-                                    else if (result == CheckResult.CriticalFailure)
-                                    {
-                                        await CommonSpellEffects.DealDirectDamage(action, DiceFormula.FromText("1d6"), target, result, damageKind);
-                                    }
-                                }
-
-                                user.AddQEffect(new("Used Helpful Tinkering", "You can't used Helpful Tinkering again this combat.")
-                                {
-                                    PreventTakingAction = (action2) => action2.Name == "Helpful Tinkering" ? "You've already used Helpful Tinkering this combat." : null
-                                });
-                            })).WithPossibilityGroup("Inventor Actions");*/
                         }
                     });
                 });
+
+            yield return new TrueFeat(deepFreezeFeat, 12, "You vent a jet of supercooled fluid from your innovation, damaging a foe and slowing it down.", $"Target one creature within 60 feet. That creature takes cold damage equal to your level, with effects depending on its Reflex save.{S.FourDegreesOfSuccess("The target is unaffected.", "The target takes half damage and takes a –5-foot status penalty to its Speeds for 1 round.", "The target takes full damage and takes a –10-foot status penalty to its Speeds for 1 round.", "The target takes double damage, is slowed 1 for 1 round, and takes a –15-foot status penalty to its Speeds for 1 round.")}" + "\n\n{b}Unstable Function{/b} Your innovation discharges an enormous cone of supercooled fluid, potentially causing cascading failures. Add the unstable trait to Deep Freeze. The ability affects all creatures within a 60-foot cone instead of a single target, and it deals cold damage equal to double your level instead of equal to your level.\n\n{b}Special{/b} If your innovation is a minion, it can take this action rather than you.", [Trait.Cold, InventorTrait, Trait.Manipulate, Trait.ClassFeat])
+                .WithActionCost(2)
+                .WithOnCreature((Creature creature) =>
+                {
+                    creature.AddQEffect(new()
+                    {
+                        ProvideMainAction = (QEffect qEffect) =>
+                        {
+                            return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ConeOfCold, "Deep Freeze", [Trait.Cold, InventorTrait, Trait.Manipulate], $"Target one creature within 60 feet. That creature takes {qEffect.Owner.Level} cold damage, with effects depending on its Reflex save.{S.FourDegreesOfSuccess("The target is unaffected.", "The target takes half damage and takes a –5-foot status penalty to its Speeds for 1 round.", "The target takes full damage and takes a –10-foot status penalty to its Speeds for 1 round.", "The target takes double damage, is slowed 1 for 1 round, and takes a –15-foot status penalty to its Speeds for 1 round.")}", Target.Ranged(12)) { ShortDescription = $"Deal {qEffect.Owner.Level} cold damage to a target within 60 feet and slow it down, with a basic Reflex save." }
+                                .WithActionCost(2)
+                                .WithSoundEffect(SfxName.ElementalBlastWater)
+                                .WithSavingThrow(new SavingThrow(Defense.Reflex, qEffect.Owner.ClassDC(InventorTrait)))
+                                .WithEffectOnEachTarget(async (CombatAction action, Creature user, Creature target, CheckResult result) =>
+                                {
+                                    if (result == CheckResult.Success)
+                                    {
+                                        target.AddQEffect(QEffect.StatusSpeedReduction(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+                                    else if (result == CheckResult.Failure)
+                                    {
+                                        target.AddQEffect(QEffect.StatusSpeedReduction(2).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+                                    else if (result == CheckResult.CriticalFailure)
+                                    {
+                                        target.AddQEffect(QEffect.Slowed(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                        target.AddQEffect(QEffect.StatusSpeedReduction(3).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+                                    
+                                    await CommonSpellEffects.DealBasicDamage(action, user, target, result, $"{user.Level}", DamageKind.Cold);
+                                });
+                        },
+                        ProvideActionIntoPossibilitySection = (QEffect qEffect, PossibilitySection possibilitySection) =>
+                        {
+                            if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
+                            {
+                                return null;
+                            }
+
+                            return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ConeOfCold, "Deep Freeze (Unstable)", [Trait.Cold, InventorTrait, Trait.Manipulate, UnstableTrait, Trait.Basic], $"Each creature in a 60-foot cone takes {qEffect.Owner.Level * 2} cold damage, with effects depending on its Reflex save.{S.FourDegreesOfSuccess("The target is unaffected.", "The target takes half damage and takes a –5-foot status penalty to its Speeds for 1 round.", "The target takes full damage and takes a –10-foot status penalty to its Speeds for 1 round.", "The target takes double damage, is slowed 1 for 1 round, and takes a –15-foot status penalty to its Speeds for 1 round.")}", Target.Cone(12)) { ShortDescription = $"Deal {qEffect.Owner.Level * 2} cold damage all creatues in a 60-foot cone and slow them down, with a basic Reflex save." }
+                                .WithActionCost(2)
+                                .WithSoundEffect(SfxName.ElementalBlastWater)
+                                .WithSavingThrow(new SavingThrow(Defense.Reflex, qEffect.Owner.ClassDC(InventorTrait)))
+                                .WithEffectOnEachTarget(async (CombatAction action, Creature user, Creature target, CheckResult result) =>
+                                {
+                                    if (result == CheckResult.Success)
+                                    {
+                                        target.AddQEffect(QEffect.StatusSpeedReduction(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+                                    else if (result == CheckResult.Failure)
+                                    {
+                                        target.AddQEffect(QEffect.StatusSpeedReduction(2).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+                                    else if (result == CheckResult.CriticalFailure)
+                                    {
+                                        target.AddQEffect(QEffect.Slowed(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                        target.AddQEffect(QEffect.StatusSpeedReduction(3).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+
+                                    await CommonSpellEffects.DealBasicDamage(action, user, target, result, $"{user.Level * 2}", DamageKind.Cold);
+                                })
+                                .WithEffectOnSelf(async (CombatAction unstable, Creature user) =>
+                                {
+                                    await MakeUnstableCheck(user);
+                                })).WithPossibilityGroup("Unstable");
+                            }
+                    });
+                })
+                .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
+                {
+                    sheet.RangerBenefitsToCompanion += (companion, inventor) =>
+                    {
+                        if (IsConstructCompanion(companion) && inventor.HasFeat(constructInnovationFeatName))
+                        {
+                            companion.AddQEffect(new()
+                            {
+                                ProvideMainAction = (QEffect qEffect) =>
+                                {
+                                    return (ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ConeOfCold, "Deep Freeze", [Trait.Cold, InventorTrait, Trait.Manipulate], $"Target one creature within 60 feet. That creature takes {inventor.Level} cold damage, with effects depending on its Reflex save.{S.FourDegreesOfSuccess("The target is unaffected.", "The target takes half damage and takes a –5-foot status penalty to its Speeds for 1 round.", "The target takes full damage and takes a –10-foot status penalty to its Speeds for 1 round.", "The target takes double damage, is slowed 1 for 1 round, and takes a –15-foot status penalty to its Speeds for 1 round.")}", Target.Ranged(12)) { ShortDescription = $"Deal {inventor.Level} cold damage to a target within 60 feet and slow it down, with a basic Reflex save." }
+                                        .WithActionCost(2)
+                                        .WithSoundEffect(SfxName.ElementalBlastWater)
+                                        .WithSavingThrow(new SavingThrow(Defense.Reflex, inventor.ClassDC(InventorTrait)))
+                                        .WithEffectOnEachTarget(async (CombatAction action, Creature user, Creature target, CheckResult result) =>
+                                        {
+                                            if (result == CheckResult.Success)
+                                            {
+                                                target.AddQEffect(QEffect.StatusSpeedReduction(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                            }
+                                            else if (result == CheckResult.Failure)
+                                            {
+                                                target.AddQEffect(QEffect.StatusSpeedReduction(2).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                            }
+                                            else if (result == CheckResult.CriticalFailure)
+                                            {
+                                                target.AddQEffect(QEffect.Slowed(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                                target.AddQEffect(QEffect.StatusSpeedReduction(3).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                            }
+
+                                            await CommonSpellEffects.DealBasicDamage(action, user, target, result, $"{user.Level}", DamageKind.Cold);
+                                        });
+                                },
+                                ProvideActionIntoPossibilitySection = (QEffect qEffect, PossibilitySection possibilitySection) =>
+                                {
+                                    if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
+                                    {
+                                        return null;
+                                    }
+
+                                    return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.ConeOfCold, "Deep Freeze (Unstable)", [Trait.Cold, InventorTrait, Trait.Manipulate, UnstableTrait, Trait.Basic], $"Each creature in a 60-foot cone takes {inventor.Level * 2} cold damage, with effects depending on its Reflex save.{S.FourDegreesOfSuccess("The target is unaffected.", "The target takes half damage and takes a –5-foot status penalty to its Speeds for 1 round.", "The target takes full damage and takes a –10-foot status penalty to its Speeds for 1 round.", "The target takes double damage, is slowed 1 for 1 round, and takes a –15-foot status penalty to its Speeds for 1 round.")}", Target.Cone(12)) { ShortDescription = $"Deal {inventor.Level * 2} cold damage all creatues in a 60-foot cone and slow them down, with a basic Reflex save." }
+                                        .WithActionCost(2)
+                                        .WithSoundEffect(SfxName.ElementalBlastWater)
+                                        .WithSavingThrow(new SavingThrow(Defense.Reflex, inventor.ClassDC(InventorTrait)))
+                                        .WithEffectOnEachTarget(async (CombatAction action, Creature user, Creature target, CheckResult result) =>
+                                        {
+                                            if (result == CheckResult.Success)
+                                            {
+                                                target.AddQEffect(QEffect.StatusSpeedReduction(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                            }
+                                            else if (result == CheckResult.Failure)
+                                            {
+                                                target.AddQEffect(QEffect.StatusSpeedReduction(2).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                            }
+                                            else if (result == CheckResult.CriticalFailure)
+                                            {
+                                                target.AddQEffect(QEffect.Slowed(1).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                                target.AddQEffect(QEffect.StatusSpeedReduction(3).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                            }
+
+                                            await CommonSpellEffects.DealBasicDamage(action, user, target, result, $"{user.Level * 2}", DamageKind.Cold);
+                                        })
+                                        .WithEffectOnSelf(async (CombatAction unstable, Creature user) =>
+                                        {
+                                            await MakeUnstableCheck(inventor, user);
+                                        })).WithPossibilityGroup("Unstable");
+                                }
+                            });
+                        }
+                    };
+                });
+
+            yield return new TrueFeat(sharedOverdriveFeat, 12, "You've experimented enough on your teammates to transfer a substantial number of powered-up gizmos to them, enabling one of your allies to benefit from the full effects and duration of your Overdrive.", "The first time you use Overdrive Ally during a given Overdrive, the effect lasts for the remainder of the duration of your Overdrive, instead of just until the end of the target's next turn. Any further uses of Overdrive Ally during the same Overdrive have their normal duration, per Overdrive Ally.", [InventorTrait, Trait.ClassFeat])
+                .WithPrerequisite((values) => values.AllFeatNames.Contains(overdriveAllyFeat), "You must have the Overdrive Ally feat.")
+                .WithPrerequisiteFeatName(overdriveAllyFeat);
+
+            #endregion
+
+            #region Level 14 Feats
+
+            yield return new TrueFeat(explosiveManeuverFeat, 14, "Thanks to a hidden experimental feature you built into your weapon, your weapon explosively deploys levers, tangling hooks, or similar mechanisms to provide significant assistance when you perform a combat maneuver.", "{b}Requirement{/b} Your last action was a successful Strike against a foe using your innovation, and you innovation has the Disarm, Shove, or Trip traits.\n\n{b}Effect{/b} You Disarm, Shove, or Trip the same foe as your previous successful Strike. This neither applies nor counts toward your multiple attack penalty.", [InventorTrait, Trait.Manipulate, Trait.ClassFeat])
+                .WithActionCost(1)
+                .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(weaponInnovationFeatName), "You must have a weapon innovation.")
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new()
+                    {
+                        StartOfCombat = async (QEffect effect) =>
+                        {
+                            var user = effect.Owner;
+
+                            if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                            {
+                                return;
+                            }
+
+                            var primaryWeapon = user.PrimaryWeapon;
+
+                            if (primaryWeapon.HasTrait(Trait.Trip) || primaryWeapon.HasTrait(Trait.Disarm) || primaryWeapon.HasTrait(Trait.Shove))
+                            {
+                                user.AddQEffect(new QEffect("Explosive Maneuver", $"When your {user.PrimaryWeapon.Name} Strike hits, you can spend an action to disarm, trip, or shove without using or contributing to your multiple attack penalty.", ExpirationCondition.Never, null, IllustrationName.None)
+                                {
+                                    Innate = true,
+                                    ProvideMainAction = (QEffect qEffect) =>
+                                    {
+                                        if (qEffect.Owner.PrimaryWeapon != primaryWeapon)
+                                        {
+                                            return null;
+                                        }
+
+                                        IEnumerable<Creature> source = qEffect.Owner.Battle.AllCreatures.Where(delegate (Creature cr)
+                                        {
+                                            CombatAction combatAction2 = qEffect.Owner.Actions.ActionHistoryThisTurn.LastOrDefault()!;
+                                            return (combatAction2 != null && combatAction2.CheckResult >= CheckResult.Success && combatAction2.Item != null && combatAction2.Item == primaryWeapon && combatAction2.HasTrait(Trait.Attack) && combatAction2.ChosenTargets.ChosenCreature == cr);
+                                        });
+                                        
+                                        var possibilities = new List<Possibility>();
+
+                                        if (primaryWeapon.HasTrait(Trait.Disarm))
+                                        {
+                                            possibilities.AddRange(source.Select((Func<Creature, Possibility>)delegate (Creature lt)
+                                            {
+                                                var trip = CombatManeuverPossibilities.CreateDisarmAction(qEffect.Owner, primaryWeapon);
+                                                trip.Target = Target.Reach(user.PrimaryWeapon!).WithAdditionalConditionOnTargetCreature((Creature a, Creature d) => (d != lt) ? Usability.CommonReasons.TargetIsNotPossibleForComplexReason : Usability.Usable)
+                                                    .WithAdditionalConditionOnTargetCreature(new TargetWieldsAnItemCreatureTargetingRequirement());
+                                                trip.Traits.Remove(Trait.Attack);
+
+                                                return new ActionPossibility(trip);
+                                            }));
+                                        }
+
+                                        if (primaryWeapon.HasTrait(Trait.Trip))
+                                        {
+                                            possibilities.AddRange(source.Select((Func<Creature, Possibility>)delegate (Creature lt)
+                                            {
+                                                var trip = CombatManeuverPossibilities.CreateTripAction(qEffect.Owner, primaryWeapon);
+                                                trip.Target = Target.Reach(user.PrimaryWeapon!).WithAdditionalConditionOnTargetCreature((Creature a, Creature d) => (d != lt) ? Usability.CommonReasons.TargetIsNotPossibleForComplexReason : Usability.Usable);
+                                                trip.Traits.Remove(Trait.Attack);
+
+                                                return new ActionPossibility(trip);
+                                            }));
+                                        }
+
+                                        if (primaryWeapon.HasTrait(Trait.Shove))
+                                        {
+                                            possibilities.AddRange(source.Select((Func<Creature, Possibility>)delegate (Creature lt)
+                                            {
+                                                var trip = CombatManeuverPossibilities.CreateShoveAction(qEffect.Owner, primaryWeapon);
+                                                trip.Target = Target.Reach(user.PrimaryWeapon!).WithAdditionalConditionOnTargetCreature((Creature a, Creature d) => (d != lt) ? Usability.CommonReasons.TargetIsNotPossibleForComplexReason : Usability.Usable);
+                                                trip.Traits.Remove(Trait.Attack);
+
+                                                return new ActionPossibility(trip);
+                                            }));
+                                        }
+
+                                        return new SubmenuPossibility(IllustrationName.Trip, "Explosive Maneuver")
+                                        {
+                                            Subsections =
+                                            {
+                                                new PossibilitySection("Explosive Maneuver")
+                                                {
+                                                    Possibilities = possibilities
+                                                }
+                                            }
+                                        };
+                                    }
+                                });
+                            }
+                        }
+                    });
+                });
+
+            yield return new TrueFeat(unstableRedundanciesFeat, 14, "You've built triple redundancies into your innovation and added all sorts of buffers to protect it from the harm of your unstable experiments.", "You automatically succeed at the first unstable check you make each combat.", [InventorTrait, Trait.ClassFeat])
+                .WithOnCreature((creature) =>
+                {
+                    
+                    creature.AddQEffect(new("Unstable Redundancies", "You automatically succeed at the first unstable check you make each combat.")
+                    {
+                        Id = UnstableRedundanciesID
+                    });
+                });
+
+            yield return new TrueFeat(paragonCompanionFeat, 14,
+                "Your construct companion has reached the pinnacle of form and function.",
+                "Your construct companion improves in the following ways:"
+                + "\n\n- Its Strength, Dexterity, Constitution, and Wisdom modifiers increase by 1."
+                + "\n- Increase its proficiency ranks for Athletics, Acrobatics, saving throws, and Perception to master."
+                + "\n- Increase its unarmed attack damage from two dice to three dice, and its additional damage with unarmed attacks from 2 to 4.", [InventorTrait, Trait.ClassFeat])
+                .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(incredibleConstructCompanionFeat), "You must have the Incredible Construct Companion feat.")
+                .WithPrerequisiteFeatName(incredibleConstructCompanionFeat)
+                .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
+                {
+                    sheet.RangerBenefitsToCompanion += (companion, ranger) =>
+                    {
+                        if (!IsConstructCompanion(companion))
+                        {
+                            return;
+                        }
+
+                        companion.MaxHP += companion.Level;
+                        companion.Abilities.Strength++;
+                        companion.Abilities.Dexterity++;
+                        companion.Abilities.Constitution++;
+                        companion.Abilities.Wisdom++;
+
+                        if (companion.UnarmedStrike!.WeaponProperties!.DamageDieCount == 2)
+                        {
+                            companion.UnarmedStrike.WeaponProperties.DamageDieCount = 3;
+                        }
+
+                        foreach (QEffect qf in companion.QEffects.Where<QEffect>(qf => qf.AdditionalUnarmedStrike != null))
+                        {
+                            if (qf.AdditionalUnarmedStrike!.WeaponProperties!.DamageDieCount == 2)
+                            {
+                                qf.AdditionalUnarmedStrike.WeaponProperties.DamageDieCount = 3;
+                            }
+                        }
+
+                        companion.Proficiencies.Set(Trait.Acrobatics, Proficiency.Master);
+                        companion.Proficiencies.Set(Trait.Athletics, Proficiency.Master);
+
+                        companion.Proficiencies.Set(Trait.Perception, Proficiency.Master);
+                        companion.Proficiencies.Set(Trait.Fortitude, Proficiency.Master);
+                        companion.Proficiencies.Set(Trait.Reflex, Proficiency.Master);
+                        companion.Proficiencies.Set(Trait.Will, Proficiency.Master);
+
+                        companion.Proficiencies.Set(Trait.Unarmed, Proficiency.Expert);
+                        companion.Proficiencies.Set(Trait.UnarmoredDefense, Proficiency.Expert);
+
+                        companion.Perception = companion.Abilities.Wisdom + companion.Proficiencies.Get(Trait.Perception).ToNumber(companion.Level);
+                        companion.Defenses.Set(Defense.Perception, companion.Abilities.Wisdom + companion.Proficiencies.Get(Trait.Perception).ToNumber(companion.Level));
+                        companion.Defenses.Set(Defense.Fortitude, companion.Abilities.Constitution + companion.Proficiencies.Get(Trait.Fortitude).ToNumber(companion.Level));
+                        companion.Defenses.Set(Defense.Reflex, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Reflex).ToNumber(companion.Level));
+                        companion.Defenses.Set(Defense.Will, companion.Abilities.Wisdom + companion.Proficiencies.Get(Trait.Will).ToNumber(companion.Level));
+                        companion.Defenses.Set(Defense.AC, 10 + companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.UnarmoredDefense).ToNumber(companion.Level));
+
+                        RecalculateCompanionSkills(companion);
+                    };
+                });
+
 
             #endregion
 
@@ -3232,6 +3565,22 @@ namespace Inventor
             return companion.HasEffect(ConstructCompanionID);
         }
 
+        private static void RecalculateCompanionSkills(Creature companion)
+        {
+            companion.Skills.Set(Skill.Acrobatics, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Acrobatics).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Arcana, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Arcana).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Athletics, companion.Abilities.Strength + companion.Proficiencies.Get(Trait.Athletics).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Crafting, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Crafting).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Deception, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Deception).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Diplomacy, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Diplomacy).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Intimidation, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Intimidation).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Occultism, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Occultism).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Performance, companion.Abilities.Charisma + companion.Proficiencies.Get(Trait.Performance).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Society, companion.Abilities.Intelligence + companion.Proficiencies.Get(Trait.Society).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Stealth, companion.Abilities.Dexterity + companion.Proficiencies.Get(Trait.Stealth).ToNumber(companion.Level));
+            companion.Skills.Set(Skill.Survival, companion.Abilities.Wisdom + companion.Proficiencies.Get(Trait.Survival).ToNumber(companion.Level));
+        }
+
         #endregion
 
         #region Supporting Methods
@@ -3574,7 +3923,18 @@ namespace Inventor
 
         private static async Task MakeUnstableCheck(Creature user, CheckResult? unstableResult = null)
         {
-            unstableResult = unstableResult ?? CommonSpellEffects.RollCheck("Unstable", new ActiveRollSpecification(Checks.FlatDC(0), Checks.FlatDC(15)), user, user);
+            var redundancies = user.FindQEffect(UnstableRedundanciesID);
+
+            if (redundancies != null && !redundancies.UsedUpPermanently)
+            {
+                redundancies.UsedUpPermanently = true;
+
+                unstableResult = CheckResult.Success;
+            }
+            else
+            {
+                unstableResult = unstableResult ?? CommonSpellEffects.RollCheck("Unstable", new ActiveRollSpecification(Checks.FlatDC(0), Checks.FlatDC(15)), user, user);
+            }
 
             if (unstableResult == CheckResult.Failure)
             {
@@ -3582,7 +3942,7 @@ namespace Inventor
             }
             else if (unstableResult == CheckResult.CriticalFailure)
             {
-                var variableCore = user.QEffects.Where((effect) => effect.Id == VariableCoreEffectID).FirstOrDefault();
+                var variableCore = user.QEffects.FirstOrDefault((effect) => effect.Id == VariableCoreEffectID);
                 var damageKind = DamageKind.Fire;
 
                 if (variableCore != null && variableCore.Tag != null)
@@ -3598,7 +3958,18 @@ namespace Inventor
 
         public static async Task MakeUnstableCheck(Creature user, Creature companion, CheckResult? unstableResult = null)
         {
-            unstableResult = unstableResult ?? CommonSpellEffects.RollCheck("Unstable", new ActiveRollSpecification(Checks.FlatDC(0), Checks.FlatDC(15)), companion, companion);
+            var redundancies = user.FindQEffect(UnstableRedundanciesID);
+
+            if (redundancies != null && !redundancies.UsedUpPermanently)
+            {
+                redundancies.UsedUpPermanently = true;
+
+                unstableResult = CheckResult.Success;
+            }
+            else
+            {
+                unstableResult = unstableResult ?? CommonSpellEffects.RollCheck("Unstable", new ActiveRollSpecification(Checks.FlatDC(0), Checks.FlatDC(15)), user, user);
+            }
 
             if (unstableResult == CheckResult.Failure)
             {
@@ -3606,7 +3977,7 @@ namespace Inventor
             }
             else if (unstableResult == CheckResult.CriticalFailure)
             {
-                var variableCore = user.QEffects.Where((effect) => effect.Id == VariableCoreEffectID).FirstOrDefault();
+                var variableCore = user.QEffects.FirstOrDefault((effect) => effect.Id == VariableCoreEffectID);
                 var damageKind = DamageKind.Fire;
 
                 if (variableCore != null && variableCore.Tag != null)
@@ -3614,7 +3985,7 @@ namespace Inventor
                     damageKind = (DamageKind)variableCore.Tag!;
                 }
 
-                await CommonSpellEffects.DealDirectSplashDamage(null, DiceFormula.FromText($"{companion.Level}"), companion, damageKind);
+                await CommonSpellEffects.DealDirectSplashDamage(null, DiceFormula.FromText($"{user.Level}"), companion, damageKind);
 
                 AddUsedUnstable(user);
             }
