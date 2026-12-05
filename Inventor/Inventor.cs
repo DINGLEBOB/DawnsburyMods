@@ -251,7 +251,7 @@ namespace Inventor
 
             #region Innovation Feats
             
-            var armorInnovationFeat = new Feat(armorInnovationFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "Whenever you gain a class feature that grants you expert or greater proficiency in any type of armor, you also gain that proficiency in the armor types granted to you by this feat.", [], null).WithOnSheet(delegate (CalculatedCharacterSheetValues values)
+            var armorInnovationFeat = new Feat(armorInnovationFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "You gain proficiency in heavy armor. Whenever you gain a class feature that grants you expert or greater proficiency in any type of armor, you also gain that proficiency in the heavy armor.", [], null).WithOnSheet(delegate (CalculatedCharacterSheetValues values)
             {
                 values.SetProficiency(Trait.HeavyArmor, Proficiency.Trained);
 
@@ -1981,7 +1981,7 @@ namespace Inventor
                 });
             });
 
-            yield return new TrueFeat(megatonStrikeFeat, 4, "You activate gears, explosives, and other hidden mechanisms in your innovation to make a powerful attack", "You make a Strike, dealing an extra die of weapon damage.\n\n{b}Unstable Function{/b} You can make this action unstable to deal an additional extra die of weapon damage.\n\n{b}Special{/b} If your innovation is a minion, it can take this action rather than you.", [InventorTrait, Trait.ClassFeat])
+            yield return new TrueFeat(megatonStrikeFeat, 4, "You activate gears, explosives, and other hidden mechanisms in your innovation to make a powerful attack", "You make a Strike, dealing an extra die of weapon damage. If you're at least 10th level, increase this to two extra dice, and if you're at least 18th level, increase it to three extra dice.\n\n{b}Unstable Function{/b} You can make this action unstable to deal an additional extra die of weapon damage.\n\n{b}Special{/b} If your innovation is a minion, it takes this action rather than you.", [InventorTrait, Trait.ClassFeat])
             .WithActionCost(2)
             .WithPermanentQEffect("You activate gears, explosives, and other hidden mechanisms in your innovation to make a powerful attack", megatonQEffect =>
             {
@@ -3147,7 +3147,6 @@ namespace Inventor
             yield return new TrueFeat(unstableRedundanciesFeat, 14, "You've built triple redundancies into your innovation and added all sorts of buffers to protect it from the harm of your unstable experiments.", "You automatically succeed at the first unstable check you make each combat.", [InventorTrait, Trait.ClassFeat])
                 .WithOnCreature((creature) =>
                 {
-                    
                     creature.AddQEffect(new("Unstable Redundancies", "You automatically succeed at the first unstable check you make each combat.")
                     {
                         Id = UnstableRedundanciesID
