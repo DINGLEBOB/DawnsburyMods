@@ -6,6 +6,7 @@ using Dawnsbury.Core.Animations.AuraAnimations;
 using Dawnsbury.Core.CharacterBuilder;
 using Dawnsbury.Core.CharacterBuilder.AbilityScores;
 using Dawnsbury.Core.CharacterBuilder.Feats;
+using Dawnsbury.Core.CharacterBuilder.Feats.Features;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.Common;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.Spellbook;
 using Dawnsbury.Core.CharacterBuilder.FeatsDb.TrueFeatDb.Archetypes;
@@ -27,6 +28,7 @@ using Dawnsbury.Core.Mechanics.Targeting;
 using Dawnsbury.Core.Mechanics.Targeting.TargetingRequirements;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
+using Dawnsbury.Core.Mechanics.Zoning;
 using Dawnsbury.Core.Possibilities;
 using Dawnsbury.Core.Roller;
 using Dawnsbury.Core.Tiles;
@@ -48,6 +50,7 @@ namespace Necromancer
         {
             BindHeroicSpirit,
             BloodInfusion,
+            BlossomingGore,
             BoneSpear,
             BonyBarrage,
             ConglomerateOfLimbs,
@@ -111,8 +114,11 @@ namespace Necromancer
             var deadWeightFeat = ModManager.RegisterFeatName("NecromancerDeadWeight", "Dead Weight");
             var lifeTapFeat = ModManager.RegisterFeatName("NecromancerLifeTap", "Life Tap");
 
-            var deathlyScreamFeat = ModManager.RegisterFeatName("NecromancerDeathlyScream", "Deathly Scream");
+            var amalgamateFeat = ModManager.RegisterFeatName("NecromancerAmalgamate", "Amalgamate");
+            var becomeAsSpiritFeat = ModManager.RegisterFeatName("NecromancerBecomeAsSpirit", "Become as Spirit");
             var bindHeroicSpiritFeat = ModManager.RegisterFeatName("NecromancerBindHeroicSpirit", "Bind Heroic Spirit");
+            var bloodPoolFeat = ModManager.RegisterFeatName("NecromancerBloodPool", "Blood Pool");
+            var blossomingGoreFeat = ModManager.RegisterFeatName("NecromancerBlossomingGore", "Blossoming Gore");
             var bodyShieldFeat = ModManager.RegisterFeatName("NecromancerBodyShield", "Body Shield");
             var boneBurstFeat = ModManager.RegisterFeatName("NecromancerBoneBurst", "Bone Burst");
             var bonyBarrageFeat = ModManager.RegisterFeatName("NecromancerBoBonyBarrage", "Bony Barrage");
@@ -120,25 +126,42 @@ namespace Necromancer
             var conglomerateOfLimbsFeat = ModManager.RegisterFeatName("NecromancerConglomerateOfLimbs", "Conglomerate of Limbs");
             var conjurerOfCorpsesFeat = ModManager.RegisterFeatName("NecromancerConjurerOfCorpses", "Conjurer of Corpses");
             var corruptedGroundFeat = ModManager.RegisterFeatName("NecromancerCorruptedGround", "Corrupted Ground");
+            var deathlyScreamFeat = ModManager.RegisterFeatName("NecromancerDeathlyScream", "Deathly Scream");
+            var desperateSurgeFeat = ModManager.RegisterFeatName("NecromancerDesperateSurge", "Desperate Surge");
             var drainingStrikeFeat = ModManager.RegisterFeatName("NecromancerDrainingStrike", "Draining Strike");
+            var endlessReturnFeat = ModManager.RegisterFeatName("NecromancerEndlessReturn", "Endless Return");
             var enhancedFamiliarFeat = ModManager.RegisterFeatName("NecromancerEnhancedFamiliar", "Enhanced Familiar");
+            var expandedNecromancyFeat = ModManager.RegisterFeatName("NecromancerExpandedNecromancy", "Expanded Necromancy");
             var familiarFeat = ModManager.RegisterFeatName("NecromancerFamiliar", "Familiar");
             var ghostlyStrideFeat = ModManager.RegisterFeatName("NecromancerGhostlyStride", "Ghostly Stride");
             var hallowedEarthFeat = ModManager.RegisterFeatName("NecromancerHallowedEarth", "Hallowed Earth");
+            var instictualCreationFeat = ModManager.RegisterFeatName("NecromancerInstictualCreation", "Instictual Creation");
             var marchOfTheDeadFeat = ModManager.RegisterFeatName("NecromancerMarchOfTheDead", "March of the Dead");
             var mobileThrallsFeat = ModManager.RegisterFeatName("NecromancerMobileThralls", "Mobile Thralls");
             var muscleBarrierFeat = ModManager.RegisterFeatName("NecromancerMuscleBarrier", "Muscle Barrier");
             var necroticBomberFeat = ModManager.RegisterFeatName("NecromancerNecroticBomber", "Necrotic Bomber");
+            var overburdeningSpellFeat = ModManager.RegisterFeatName("NecromancerOverburdeningSpell", "Overburdening Spell");
             var reachOfTheDeadFeat = ModManager.RegisterFeatName("NecromancerReachOfTheDead", "Reach of the Dead");
             var reclaimPowerFeat = ModManager.RegisterFeatName("NecromancerReclaimPower", "Reclaim Power");
+            var reinforcedSkeletonFeat = ModManager.RegisterFeatName("NecromancerReinforcedSkeleton", "Reinforced Skeleton");
+            var sanguineMasteryFeat = ModManager.RegisterFeatName("NecromancerSanguineMastery", "Sanguine Mastery");
             var sanguineTransferenceFeat = ModManager.RegisterFeatName("NecromancerSanguineTransference", "Sanguine Transference");
+            //var skeletalExtensionFeat = ModManager.RegisterFeatName("NecromancerSkeletalExtension", "Skeletal Extension");
             var songOfTheSoulFeat = ModManager.RegisterFeatName("NecromancerSongOfTheSoul", "Song of the Soul");
             var theHallowedDeadFeat = ModManager.RegisterFeatName("NecromancerTheHallowedDead", "The Hallowed Dead");
             var theUnholyDeadFeat = ModManager.RegisterFeatName("NecromancerTheUnholyDead", "The Unholy Dead");
+            var thickSkinFeat = ModManager.RegisterFeatName("NecromancerThickSkin", "Thick Skin");
             var vitalThrallsFeat = ModManager.RegisterFeatName("NecromancerVitalThralls", "Vital Thralls");
             var voidSiphonFeat = ModManager.RegisterFeatName("NecromancerVoidSiphon", "Void Siphon");
             var widespreadFascinationFeat = ModManager.RegisterFeatName("NecromancerWidespreadFascination", "Widespread Fascination");
             var zombieHordeFeat = ModManager.RegisterFeatName("NecromancerZombieHorde", "Zombie Horde");
+
+            var reinforcedSkeletonColdAndPiercingFeat = ModManager.RegisterFeatName("NecromancerReinforcedSkeletonColdAndPiercing", "Cold and Piercing");
+            var reinforcedSkeletonColdAndSlashingFeat = ModManager.RegisterFeatName("NecromancerReinforcedSkeletonColdAndSlashing", "Cold and Slashing");
+            var reinforcedSkeletonElectricityAndPiercingFeat = ModManager.RegisterFeatName("NecromancerReinforcedSkeletonElectricityAndPiercing", "Electricity and Piercing");
+            var reinforcedSkeletonElectricityAndSlashingFeat = ModManager.RegisterFeatName("NecromancerReinforcedSkeletonElectricityAndSlashing", "Electricity and Slashing");
+            var reinforcedSkeletonFireAndPiercingFeat = ModManager.RegisterFeatName("NecromancerReinforcedSkeletonFireAndPiercing", "Fire and Piercing");
+            var reinforcedSkeletonFireAndSlashingFeat = ModManager.RegisterFeatName("NecromancerReinforcedSkeletonFireAndSlashing", "Fire and Slashing");
 
             var inevitableReturnFeat = ModManager.RegisterFeatName("NecromancerArchetypeInevitableReturn", "Inevitable Return");
 
@@ -156,7 +179,13 @@ namespace Necromancer
                 "{b}Level 6:{/b} Necromancer feat\n" +
                 "{b}Level 7:{/b} Expert necromancy {i}(You wield the necromantic arts with greater finesse. Your proficiency ranks for spell attack modifier and spell DC increase to expert.){/i}, general feat, skill increase, perception expertise\n" +
                 "{b}Level 8:{/b} Necromancer feat\n" +
-                "{b}Level 9:{/b} Ancestry feat, skill increase";
+                "{b}Level 9:{/b} Ancestry feat, skill increase\n" +
+                "{b}Level 10:{/b} Ability boosts, necromancer feat\n" +
+                "{b}Level 11:{/b} General feat, skill increase, unnatural fortitude {i}(Your body has been necromantically enhanced. Your proficiency rank for Fortitude saves increases to master. When you roll a success at a Fortitude save, you get a critical success instead.){/i}, weapon expertise {i}(You become an expert in simple weapons and unarmed attacks.){/i}\n" +
+                "{b}Level 12:{/b} Necromancer feat\n" +
+                "{b}Level 13:{/b} Ancestry feat, skill increase, light armor expertise {i}(You become an expert in light armor and in unarmed defense.){/i}\n" +
+                "{b}Level 14:{/b} Necromancer feat\n" +
+                "{b}Level 15:{/b} Ability boosts, general feat, master necromancy {i}(You become a master in spell attacks and spell DCs.){/i}, skill increase";
 
             #endregion
 
@@ -175,7 +204,16 @@ namespace Necromancer
             [
                 Trait.Fortitude
             ], 2, abilityString, null)
-            .WithOnSheet(delegate (CalculatedCharacterSheetValues sheet)
+            .WithEffectiveClassFeatures((ClassFeatures features) =>
+            {
+                features
+                    .AddFeature(13, WellKnownClassFeature.ExpertInUnarmoredDefenseAndLightArmor)
+                    .AddFeature(13, WellKnownClassFeature.WeaponSpecialization)
+                    .AddFeature(15, WellKnownClassFeature.MasterInSpellcasting)
+                    .AddFeature(17, WellKnownClassFeature.GreaterJuggernaut)
+                    .AddFeature(19, WellKnownClassFeature.LegendaryInSpellcasting);
+            })
+            .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
             {
                 sheet.SetProficiency(NecromancerTrait, Proficiency.Trained);
                 sheet.GrantFeat(FeatName.Occultism);
@@ -208,7 +246,7 @@ namespace Necromancer
                     ClassOfOrigin = NecromancerTrait
                 }));
 
-                for (int i = 2; i <= 20; i++)
+                for (int i = 2; i <= 19; i++)
                 {
                     sheet.AddAtLevel(i, delegate (CalculatedCharacterSheetValues values)
                     {
@@ -236,7 +274,7 @@ namespace Necromancer
                 {
                     values.SetProficiency(Trait.Simple, Proficiency.Expert);
                     values.SetProficiency(Trait.Unarmed, Proficiency.Expert);
-                    values.SetProficiency(Trait.Fortitude, Proficiency.Expert);
+                    values.SetProficiency(Trait.Fortitude, Proficiency.Master);
 
                     if (values.HasFeat(reaperFeat))
                     {
@@ -305,8 +343,27 @@ namespace Necromancer
 
                                             var tileToSpawnIn = enemy.Occupies;
 
-                                            if (enemy.QEffects.All((e) => e.Name != "Inevitable Return") && await necromancer2.AskToUseReaction($"{enemy.Name} has died. Do you want to use your reaction to summon it as a thrall?"))
+                                            if (enemy.QEffects.All((e) => e.Name != "Inevitable Return"))
                                             {
+                                                var endlessReturn = necromancer2.HasFeat(endlessReturnFeat);
+
+                                                if (endlessReturn && !necromancer2.Actions.ReactionsUsedUpThisRound.Contains("Endless Return"))
+                                                {
+                                                    if (await necromancer2.AskForConfirmation(IllustrationName.Reaction, $"{enemy.Name} has died. Do you want to use your reaction to summon it as a thrall?", "{icon:Reaction} Take bonus reaction") == false)
+                                                    {
+                                                        return;
+                                                    }
+
+                                                    necromancer2.Actions.ReactionsUsedUpThisRound.Add("Endless Return");
+                                                }
+                                                else
+                                                {
+                                                    if (await necromancer2.AskToUseReaction($"{enemy.Name} has died. Do you want to use your reaction to summon it as a thrall?") == false)
+                                                    {
+                                                        return;
+                                                    }
+                                                }
+
                                                 enemy.AddQEffect(new(ExpirationCondition.Never)
                                                 {
                                                     Name = "Inevitable Return"
@@ -344,11 +401,6 @@ namespace Necromancer
                     {
                         AdjustSavingThrowCheckResult = (QEffect _, Defense defense, CombatAction _, CheckResult checkResult) => (defense != Defense.Fortitude || checkResult != CheckResult.Success) ? checkResult : CheckResult.CriticalSuccess
                     });
-                }
-
-                if (creature.Level >= 13)
-                {
-                    creature.AddQEffect(QEffect.WeaponSpecialization());
                 }
             });
 
@@ -487,7 +539,7 @@ namespace Necromancer
                         {
                             thrall.AddQEffect(new()
                             {
-                                Tag = new ThrallOnDeath(async (effect, thrall2) =>
+                                Tag = new ThrallOnDeath(async (effect, thrall2, _) =>
                                 {
                                     var owner = GetNecromancer(thrall2);
 
@@ -535,7 +587,7 @@ namespace Necromancer
                         {
                             thrall.AddQEffect(new()
                             {
-                                Tag = new ThrallOnDeath(async (effect, thrall2) =>
+                                Tag = new ThrallOnDeath(async (effect, thrall2, _) =>
                                 {
                                     thrall2.Occupies.AddQEffect(new()
                                     {
@@ -612,7 +664,7 @@ namespace Necromancer
                     });
                 });
 
-            yield return new TrueFeat(reachOfTheDeadFeat, 1, "You have turned your necromancy against the divine powers that seek to stop you from achieving your unholy goals.", "Strikes your thralls make deal 1 additional evil damage. This additional good damage increases to 2 at 10th level.", [NecromancerTrait, Trait.Metamagic, Trait.Concentrate, Trait.ClassFeat])
+            yield return new TrueFeat(reachOfTheDeadFeat, 1, "You channel your necrotic magic through a thrall, expending it in the process.", "If the next action you use is to Cast a Spell that has range, you cast that spell from one of your thralls within 60 feet. That thrall becomes the point of origin for your spell; calculate range and cover from its space instead of yours. The thrall is then destroyed.", [NecromancerTrait, Trait.Metamagic, Trait.Concentrate, Trait.ClassFeat])
                 .WithActionCost(0)
                 .WithIllustration(IllustrationName.MetamagicReach)
                 .WithOnCreature((Creature creature) =>
@@ -982,7 +1034,7 @@ namespace Necromancer
 
             yield return new TrueFeat(bindHeroicSpiritFeat, 6, "You bind the spirit of a dead hero into you, gaining some of their talent.", "You gain the {i}bind heroic spirit{/i} focus spell and a focus pool of 1 Focus Point.", [NecromancerTrait, Trait.ClassFeat])
                 .WithPrerequisite(reaperFeat, "Reaper")
-                .WithOnSheet(delegate (CalculatedCharacterSheetValues sheet)
+                .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
                 {
                     sheet.AddFocusSpellAndFocusPoint(NecromancerTrait, Ability.Intelligence, NecromancerSpells[NecromancerSpell.BindHeroicSpirit]);
                 }).WithRulesBlockForSpell(NecromancerSpells[NecromancerSpell.BindHeroicSpirit], NecromancerTrait).WithIllustration(IllustrationName.Heroism);
@@ -1000,7 +1052,7 @@ namespace Necromancer
                             thrall.Traits.Remove(Trait.Minion);
                             thrall.AddQEffect(new()
                             {
-                                Tag = new ThrallOnDeath(async (QEffect effect, Creature thrall2) =>
+                                Tag = new ThrallOnDeath(async (effect, thrall2, _) =>
                                 {
                                     thrall2.Traits.Add(Trait.Minion);
                                 })
@@ -1438,7 +1490,7 @@ namespace Necromancer
 
                                     effect.Owner.Overhead($"{effect.Owner} took no damage", Color.Green, $"{effect.Owner} took no damage.", $"{effect.Owner} took no damage.", $"{effect.Owner} {flatCheck.Item2} on Bony Thralls.");
                                 },
-                                Tag = new ThrallOnDeath(async (QEffect effect, Creature thrall) =>
+                                Tag = new ThrallOnDeath(async (effect, thrall2, _) =>
                                 {
                                     var necromancer = GetNecromancer(thrall);
                                     var tempHPAmount = necromancer != null ? necromancer.Level / 2 : 4;
@@ -1448,7 +1500,7 @@ namespace Necromancer
 
                                     foreach (var ally in alliesInRange)
                                     {
-                                        if (!ally.HasTrait(Trait.Undead))
+                                        if (ally.HP > 0 && !ally.HasTrait(Trait.Undead))
                                         {
                                             ally.GainTemporaryHP(tempHPAmount);
                                         }
@@ -1456,6 +1508,828 @@ namespace Necromancer
                                 })
                             });
                         })
+                    });
+                });
+
+            #endregion
+
+            #region Level 10 Feats
+
+            yield return new TrueFeat(blossomingGoreFeat, 10, "You create a field of bloody roses.", "You gain the {i}blossoming gore{/i} focus spell and a focus pool of 1 Focus Point.", [NecromancerTrait, Trait.ClassFeat])
+                .WithOnSheet(delegate (CalculatedCharacterSheetValues sheet)
+                {
+                    sheet.AddFocusSpellAndFocusPoint(NecromancerTrait, Ability.Intelligence, NecromancerSpells[NecromancerSpell.BlossomingGore]);
+                }).WithRulesBlockForSpell(NecromancerSpells[NecromancerSpell.BlossomingGore], NecromancerTrait).WithIllustration(IllustrationName.PersistentBleed);
+
+            yield return new TrueFeat(desperateSurgeFeat, 10, "You can conjure up at will the kind of strength that most beings only attain in life-or-death situations.", "Once per combat, you can attempt to Grab, Reposition, Shove, or Trip a creature using a spell attack roll instead of an Athletics check.\n\nYou can recharge this ability early by making an unarmed Strike to destroy one of your thralls within your reach.", [NecromancerTrait, Trait.ClassFeat])
+                .WithActionCost(1)
+                .WithIllustration(IllustrationName.Trip)
+                .WithOnCreature((sheet, creature) =>
+                {
+                    creature.AddQEffect(new("Desperate Surge", "Once per combat, you can attempt to Grab, Reposition, Shove, or Trip a creature using a spell attack roll instead of an Athletics check. You can recharge this ability early by making an unarmed Strike to destroy one of your thralls within your reach.")
+                    {
+                        ProvideActionIntoPossibilitySection = (effect, section) =>
+                        {
+                            if (section.PossibilitySectionId != PossibilitySectionId.OtherManeuvers)
+                            {
+                                return null;
+                            }
+
+                            return (ActionPossibility)new CombatAction(effect.Owner, new SideBySideIllustration(IllustrationName.ShardStrike, IllustrationName.Heal), "Restore Desperate Surge", [NecromancerTrait, Trait.Attack], "Make an unarmed strike against a thrall, destroying it and restoring your Desperate Surge.",
+                                CreateWeaponThrallTarget(Trait.Unarmed).WithAdditionalConditionOnTargetCreature((user, _) => user.QEffects.All((eff) => eff.Name != "Used Desperate Surge") ? Usability.NotUsable("Desperate surge is already available") : Usability.Usable))
+                            {
+                                ShortDescription = "Make an unarmed strike against a thrall to restore your Desperate Surge."
+                            }
+                            .WithActionCost(1)
+                            .WithActiveRollSpecification(new ActiveRollSpecification(Checks.FlatDC(0), TaggedChecks.DefenseDC(Defense.AC)))
+                            .WithEffectOnChosenTargets(async (action, user, chosenTargets) =>
+                            {
+                                foreach (var thrall in chosenTargets.ChosenCreatures)
+                                {
+                                    await KillThrall(thrall);
+                                }
+
+                                user.RemoveAllQEffects((eff) => eff.Name == "Used Desperate Surge");
+                            });
+                        },
+                        ProvideMainAction = (qEffect) =>
+                        {
+                            if (qEffect.Owner.Spellcasting == null)
+                            {
+                                return null;
+                            }
+
+                            var possibilities = new List<Possibility>();
+
+                            var grapple = Possibilities.CreateGrapple(qEffect.Owner);
+
+                            grapple.SpellcastingSource = grapple.Owner.Spellcasting!.Sources.MaxBy((SpellcastingSource source) => source.SpellcastingAbilityModifier);
+                            grapple.Tag = "DesperateSurgeAction";
+
+                            grapple.WithEffectOnSelf((user) =>
+                            {
+                                user.AddQEffect(new("Used Desperate Surge", "You can't use Desperate Surge again until you make an unarmed strike against one of your thralls.", ExpirationCondition.Never, user, IllustrationName.Trip)
+                                {
+                                    PreventTakingAction = (combatAction) => combatAction.Tag == null || (string)combatAction.Tag != "DesperateSurgeAction" ? null : "You have already used desperate surge"
+                                });
+                            });
+
+                            var grappleTraits = new List<Trait> { Trait.Spell };
+                            grappleTraits.AddRange(grapple.Traits);
+
+                            grapple.WithActiveRollSpecification(new ActiveRollSpecification(new TaggedCalculatedNumberProducer(Checks.Attack(new Item(IllustrationName.Action, "Spell", grappleTraits.ToArray()))), TaggedChecks.DefenseDC(Defense.Fortitude)));
+
+                            possibilities.Add((ActionPossibility)grapple);
+
+
+                            var actions = CreateCombatManeuverPossibility(qEffect.Owner, Trait.Shove, "Desperate Surge Shove", CombatManeuverPossibilities.CreateShoveAction);
+
+                            foreach (var action in actions)
+                            {
+                                if (action.Owner.Spellcasting == null)
+                                {
+                                    return null;
+                                }
+
+                                action.SpellcastingSource = action.Owner.Spellcasting.Sources.MaxBy((SpellcastingSource source) => source.SpellcastingAbilityModifier);
+                                action.Tag = "DesperateSurgeAction";
+
+                                action.WithEffectOnSelf((user) =>
+                                {
+                                    user.AddQEffect(new("Used Desperate Surge", "You can't use Desperate Surge again until you make an unarmed strike against one of your thralls.", ExpirationCondition.Never, user, IllustrationName.Trip)
+                                    {
+                                        PreventTakingAction = (combatAction) => combatAction.Tag == null || (string)combatAction.Tag != "DesperateSurgeAction" ? null : "You have already used desperate surge"
+                                    });
+                                });
+
+                                var traits = new List<Trait> { Trait.Spell };
+                                traits.AddRange(action.Traits);
+
+                                action.WithActiveRollSpecification(new ActiveRollSpecification(new TaggedCalculatedNumberProducer(Checks.Attack(new Item(IllustrationName.Action, "Spell", traits.ToArray()))), TaggedChecks.DefenseDC(Defense.Fortitude)));
+
+                                possibilities.Add((ActionPossibility)action);
+                            }
+
+
+                            actions = CreateCombatManeuverPossibility(qEffect.Owner, Trait.Trip, "Desperate Surge Trip", CombatManeuverPossibilities.CreateTripAction);
+
+                            foreach (var action in actions)
+                            {
+                                if (action.Owner.Spellcasting == null)
+                                {
+                                    return null;
+                                }
+
+                                action.SpellcastingSource = action.Owner.Spellcasting.Sources.MaxBy((SpellcastingSource source) => source.SpellcastingAbilityModifier);
+                                action.Tag = "DesperateSurgeAction";
+
+                                action.WithEffectOnSelf((user) =>
+                                {
+                                    user.AddQEffect(new("Used Desperate Surge", "You can't use Desperate Surge again until you make an unarmed strike against one of your thralls.", ExpirationCondition.Never, user, IllustrationName.Trip)
+                                    {
+                                        PreventTakingAction = (combatAction) => combatAction.Tag == null || (string)combatAction.Tag != "DesperateSurgeAction" ? null : "You have already used desperate surge"
+                                    });
+                                });
+
+                                var traits = new List<Trait> { Trait.Spell };
+                                traits.AddRange(action.Traits);
+
+                                action.WithActiveRollSpecification(new ActiveRollSpecification(new TaggedCalculatedNumberProducer(Checks.Attack(new Item(IllustrationName.Action, "Spell", traits.ToArray()))), TaggedChecks.DefenseDC(Defense.Reflex)));
+
+                                possibilities.Add((ActionPossibility)action);
+                            }
+
+                            return new SubmenuPossibility(IllustrationName.Trip, "Desperate Surge")
+                            {
+                                Subsections =
+                                {
+                                    new PossibilitySection("Desperate Surge")
+                                    {
+                                        Possibilities = possibilities
+                                    }
+                                }
+                            };
+                        }
+                    });
+                });
+
+            #region Expanded Necromancy
+
+            var grislyGrowthsSpell = AllSpells.All.FirstOrDefault(spell => spell.Name == "Grisly Growths");
+            SpellId grislyGrowths;
+
+            if (grislyGrowthsSpell != null)
+            {
+                grislyGrowths = grislyGrowthsSpell.SpellId;
+            }
+            else
+            {
+                grislyGrowths = ModManager.RegisterNewSpell("GrislyGrowths", 5, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
+                {
+                    return Spells.CreateModern(IllustrationName.TentacledHorror256, "Grisly Growths",
+                            [Trait.Transmutation, Trait.Arcane, Trait.Primal],
+                            "This gruesome spell causes the target to grow excess limbs and organs, whether it be fingers multiplying until hands resemble bushes, eyes popping open in bizarre places, legs sprouting from the side of the body, or some other result.",
+                            $"The target takes {spellLevel * 2}d6 piercing damage (basic Fortitude save) as the new features erupt. This spell has no effect on a target with a mutable anatomy or no limbs, such as an ooze or a protean. The growths rot rapidly and fall away after 1 round.\n\nIn addition, unless the initial target critically succeeds, creatures within 30 feet of the target, including the target, must attempt Will saves, after which they're temporarily immune to this secondary effect of grisly growths for 1 hour. This additional effect is a mental and visual effect.{S.FourDegreesOfSuccess(null, "The creature is unaffected.", "The creature is sickened 1.", "The creature is sickened 2.")}",
+                            Target.RangedCreature(12).WithAdditionalConditionOnTargetCreature((_, target) => target.HasTrait(Trait.Incorporeal) ? Usability.NotUsableOnThisCreature("not corporeal") : (target.HasTrait(Trait.Ooze) ? Usability.NotUsableOnThisCreature("not mutateable") : Usability.Usable)), spellLevel, SpellSavingThrow.Basic(Defense.Fortitude))
+                        .WithActionCost(2)
+                        .WithHeighteningNumerical(spellLevel, 1, inCombat, 1, "The damage increases by 2d6.")
+                        .WithSoundEffect(SfxName.ExoskeletonExtrude)
+                        .WithProjectileCone(VfxStyle.BasicProjectileCone(IllustrationName.TentacledHorror256))
+                        .WithEffectOnEachTarget(async (spell, caster, target, result) =>
+                        {
+                            await CommonSpellEffects.DealBasicDamage(spell, caster, target, result, $"{spell.SpellLevel * 2}d6", DamageKind.Piercing);
+
+                            if (result == CheckResult.CriticalSuccess)
+                            {
+                                return;
+                            }
+
+                            foreach (var creature in caster.Battle.AllCreatures.Where(cr => cr.DistanceTo(target) <= 6 && !cr.IsImmuneTo(Trait.Mental) && !cr.IsImmuneTo(Trait.Visual) && cr.QEffects.All((eff) => eff.Name != "ImmuneToGrislyGrowths")))
+                            {
+                                creature.AddQEffect(new()
+                                {
+                                    Name = "ImmuneToGrislyGrowths"
+                                });
+
+                                var newSpell = Spell.DuplicateSpell(spell).CombatActionSpell.WithExtraTrait(Trait.Mental).WithExtraTrait(Trait.Visual);
+
+                                var savingThrow = await CommonSpellEffects.RollSpellSavingThrowAsync(creature, newSpell, Defense.Will);
+
+                                if (savingThrow == CheckResult.Failure)
+                                {
+                                    creature.AddQEffect(QEffect.Sickened(1, spell.SpellcastingSource?.GetSpellSaveDC(spell) ?? 10));
+                                }
+                                else if (savingThrow == CheckResult.CriticalFailure)
+                                {
+                                    creature.AddQEffect(QEffect.Sickened(2, spell.SpellcastingSource?.GetSpellSaveDC(spell) ?? 10));
+                                }
+                            }
+                        });
+                });
+            }
+
+            yield return new TrueFeat(expandedNecromancyFeat, 10, "You delve into other magical traditions.", $"You can prepare the following spells as though they were occult spells: {AllSpells.CreateModernSpellTemplate(grislyGrowths, NecromancerTrait).ToSpellLink()}, {AllSpells.CreateModernSpellTemplate(SpellId.FingerOfDeath, NecromancerTrait).ToSpellLink()}, {AllSpells.CreateModernSpellTemplate(SpellId.HorridWilting, NecromancerTrait).ToSpellLink()}, {AllSpells.CreateModernSpellTemplate(SpellId.Massacre, NecromancerTrait).ToSpellLink()}", [NecromancerTrait, Trait.ClassFeat, Trait.Homebrew])
+                .WithIllustration(IllustrationName.AnimatedSpellbook)
+                .WithOnSheet((CalculatedCharacterSheetValues values) =>
+                {
+                    if (values.PreparedSpells.TryGetValue(NecromancerTrait, out var value))
+                    {
+                        value.AdditionalPreparableSpells.AddRange([grislyGrowths, SpellId.FingerOfDeath, SpellId.HorridWilting, SpellId.Massacre]);
+                    }
+                });
+
+            #endregion
+
+            yield return new TrueFeat(overburdeningSpellFeat, 10, "You have learned how to weigh down your enemies’ life essence.", "If the next action you use is to Cast a Spell that targets a single creature, unless the target is unaffected by the spell, the target takes a –15-foot status penalty to its Speeds for 1 round.", [NecromancerTrait, Trait.Metamagic, Trait.Concentrate, Trait.Occult, Trait.ClassFeat])
+                .WithActionCost(0)
+                .WithIllustration(IllustrationName.Metamagic)
+                .WithOnCreature((Creature creature) =>
+                {
+                    creature.AddQEffect(new("Overburdening Spell", "If the next action you use is to Cast a Spell that targets a single creature, unless the target is unaffected by the spell, the target takes a –15-foot status penalty to its Speeds for 1 round.")
+                    {
+                        MetamagicProvider = new MetamagicProvider("Overburdening Spell", IllustrationName.Metamagic, false, (CombatAction combatAction) =>
+                        {
+                            if (combatAction.Target.IsAreaTarget || combatAction.ActionCost == 3 || combatAction.ActionCost != -2)
+                            {
+                                return null;
+                            }
+
+                            if (combatAction.Target is SelfTarget selfTarget)
+                            {
+                                return null;
+                            }
+
+                            var duplicateSpell = Spell.DuplicateSpell(combatAction).CombatActionSpell.WithEffectOnEachTarget(async (action, user, target, result) =>
+                            {
+                                if (action.ChosenTargets.ChosenCreatures.Count > 1)
+                                {
+                                    return;
+                                }
+
+                                if (action.SavingThrow != null)
+                                {
+                                    if (result != CheckResult.CriticalSuccess)
+                                    {
+                                        target.AddQEffect(QEffect.PenaltyToSpeed(3, BonusType.Status).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+                                }
+                                else if (action.ActiveRollSpecification != null)
+                                {
+                                    if (result >= CheckResult.Success)
+                                    {
+                                        target.AddQEffect(QEffect.PenaltyToSpeed(3, BonusType.Status).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                    }
+                                }
+                                else
+                                {
+                                    target.AddQEffect(QEffect.PenaltyToSpeed(3, BonusType.Status).WithExpirationAtStartOfSourcesTurn(user, 1));
+                                }
+                            });
+                            CommonSpellEffects.IncreaseActionCostByOne(duplicateSpell);
+
+                            return duplicateSpell;
+                        })
+                    });
+                });
+
+            /*yield return new TrueFeat(skeletalExtensionFeat, 10, "You make use of what remains of a thrall to extend your limbs to unnatural lengths.", "The first time each turn you destroy a thrall, pieces of the thrall fuse with you to extend the length of your limbs. Until the end of the turn, your reach increases by 10 feet, and you don't trigger reactions when moving half your speed or less.", [NecromancerTrait, Trait.ClassFeat])
+                .WithIllustration(IllustrationName.GraspingClawsUndead)
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new("Skeletal Extension", "The first time each turn you destroy a thrall, pieces of the thrall fuse with you to extend the length of your limbs. Until the end of the turn, your reach increases by 10 feet, and you don't trigger reactions when moving half your speed or less")
+                    {
+                        Tag = new NecromancerBenefitToThralls(async (_, thrall) =>
+                        {
+                            thrall.AddQEffect(new()
+                            {
+                                Tag = new ThrallOnDeath(async (effect, thrall2, killedByOwner) =>
+                                {
+                                    if (!killedByOwner)
+                                    {
+                                        return;
+                                    }
+
+                                    var necromancer = GetNecromancer(thrall);
+
+                                    if (necromancer == null)
+                                    {
+                                        return;
+                                    }
+
+                                    var extendedSkeleton = necromancer.QEffects.FirstOrDefault((eff) => eff.Name == "Extended Skeleton");
+
+                                    if (extendedSkeleton != null)
+                                    {
+                                        return;
+                                    }
+
+                                    necromancer.AddQEffect(new("Extended Skeleton", "Your reach is increased by 10 feet and you don't trigger reactions when moving half your speed or less.", ExpirationCondition.ExpiresAtEndOfAnyTurn, necromancer, IllustrationName.GraspingClawsUndead)
+                                    {
+                                       Id = QEffectId.Mobility,
+
+                                    });
+                                })
+                            });
+                        })
+                    });
+                });*/
+
+            var quickenSpellFeat = CommonFeatTemplates.CreateDuplicateFeat(FeatName.QuickenSpell, ModManager.RegisterFeatName("NecromancerQuickenedCasting", "Quickened Casting"), 10);
+            quickenSpellFeat.Traits.RemoveAll((Trait trait) => trait.GetTraitProperties().IsClassTrait);
+            quickenSpellFeat.Prerequisites.RemoveAll((Prerequisite prereq) => prereq is ClassPrerequisite);
+            quickenSpellFeat.Traits.Add(NecromancerTrait);
+
+            yield return quickenSpellFeat;
+
+            #endregion
+
+            #region Level 12 Feats
+
+            yield return new TrueFeat(becomeAsSpiritFeat, 12, "Your body becomes less corporeal.", "You always succeed at checks to tumble through enemies and you get a +2 circumstance bonus to Escape attempts. Whenever you destroy a thrall, you gain resistance to all damage (except force, ghost touch, positive, and alignment) equal to half your level for 1 round.", [NecromancerTrait, Trait.ClassFeat])
+                .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(spiritMongerFeat), "You must be a spirit monger.")
+                .WithIllustration(IllustrationName.Fog3)
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new("Become as Spirit", "You always succeed at checks to tumble through enemies and you get a +2 circumstance bonus to Escape attempts. Whenever you destroy a thrall, you gain resistance to all damage (except force, ghost touch, positive, and alignment) equal to half your level for 1 round.")
+                    {
+                        AdjustActiveRollCheckResult = (_, action, _, result) =>
+                        {
+                            if (action.ActionId == ActionId.TumbleThrough)
+                            {
+                                return CheckResult.Success;
+                            }
+
+                            return result;
+                        },
+                        BonusToAttackRolls = (effect, action, user) =>
+                        {
+                            if (action.ActionId == ActionId.Escape)
+                            {
+                                return new Bonus(2, BonusType.Circumstance, "Become as spirit", true);
+                            }
+
+                            return null;
+                        },
+                        Tag = new NecromancerBenefitToThralls(async (_, thrall) =>
+                        {
+                            thrall.AddQEffect(new()
+                            {
+                                Tag = new ThrallOnDeath(async (effect, thrall2, _) =>
+                                {
+                                    var necromancer = GetNecromancer(thrall);
+                                    
+                                    if (necromancer == null)
+                                    {
+                                        return;
+                                    }
+
+                                    necromancer.AddQEffect(QEffect.DamageResistanceAllExcept(necromancer.Level / 2, true, DamageKind.Chaotic, DamageKind.Evil, DamageKind.Force, DamageKind.Good, DamageKind.Lawful, DamageKind.Positive).WithExpirationAtEndOfOwnerTurn());
+                                })
+                            });
+                        })
+                    });
+
+
+                });
+
+            yield return new TrueFeat(endlessReturnFeat, 12, "You can return your enemies as thralls without a second thought.", "At the start of each of your turns, you gain an additional reaction that you can use only for Inevitable Return.", [NecromancerTrait, Trait.ClassFeat])
+                .WithIllustration(IllustrationName.Reaction)
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new("Endless Return", "At the start of each of your turns, you gain an additional reaction that you can use only for Inevitable Return."));
+                });
+
+            #region Reinforced Skeleton
+
+            var coldAndPiercingFeat = CreateReinforcedSkeletonResistanceFeat(reinforcedSkeletonColdAndPiercingFeat, "cold and piercing", DamageKind.Cold, DamageKind.Piercing);
+            yield return coldAndPiercingFeat;
+            
+            var coldAndSlashingFeat = CreateReinforcedSkeletonResistanceFeat(reinforcedSkeletonColdAndSlashingFeat, "cold and slashing", DamageKind.Cold, DamageKind.Slashing);
+            yield return coldAndSlashingFeat;
+
+            var electricityAndPiercingFeat = CreateReinforcedSkeletonResistanceFeat(reinforcedSkeletonElectricityAndPiercingFeat, "electricity and piercing", DamageKind.Electricity, DamageKind.Piercing);
+            yield return electricityAndPiercingFeat;
+            
+            var electricityAndSlashingFeat = CreateReinforcedSkeletonResistanceFeat(reinforcedSkeletonElectricityAndSlashingFeat, "electricity and slashing", DamageKind.Electricity, DamageKind.Slashing);
+            yield return electricityAndSlashingFeat;
+            
+            var fireAndPiercingFeat = CreateReinforcedSkeletonResistanceFeat(reinforcedSkeletonFireAndPiercingFeat, "fire and piercing", DamageKind.Fire, DamageKind.Piercing);
+            yield return fireAndPiercingFeat;
+            
+            var fireAndSlashingFeat = CreateReinforcedSkeletonResistanceFeat(reinforcedSkeletonFireAndSlashingFeat, "fire and slashing", DamageKind.Fire, DamageKind.Slashing);
+            yield return fireAndSlashingFeat;
+
+            yield return new TrueFeat(reinforcedSkeletonFeat, 12, "You take on the toughness and lightness of bone.", "You gain resistance equal to half your level to two damage types; one is your choice of cold, electricity, or fire, and the other is your choice of slashing or piercing. You also gain a +5- foot status bonus to your Speeds. Whenever you destroy a thrall, this bonus to your Speeds increases to +10 feet for 1 round.", [NecromancerTrait, Trait.ClassFeat],
+                [
+                    coldAndPiercingFeat,
+                    coldAndSlashingFeat,
+                    electricityAndPiercingFeat,
+                    electricityAndSlashingFeat,
+                    fireAndPiercingFeat,
+                    fireAndSlashingFeat
+                ])
+                .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(boneShaperFeat), "You must be a bone shaper.")
+                .WithIllustration(IllustrationName.Stoneskin)
+                .WithOnCreature((creature) =>
+                {
+                    creature.MaxHP += creature.Level;
+
+                    creature.AddQEffect(new("Reinforced Skeleton", "You gain a +5- foot status bonus to your Speeds. Whenever you destroy a thrall, this bonus to your Speeds increases to +10 feet for 1 round.")
+                    {
+                        BonusToAllSpeeds = (_) => new Bonus(1, BonusType.Status, "Reinforced skeleton", true),
+                        Tag = new NecromancerBenefitToThralls(async (_, thrall) =>
+                        {
+                            thrall.AddQEffect(new()
+                            {
+                                Tag = new ThrallOnDeath(async (effect, thrall2, killedByOwner) =>
+                                {
+                                    if (!killedByOwner)
+                                    {
+                                        return;
+                                    }
+
+                                    var necromancer = GetNecromancer(thrall);
+
+                                    if (necromancer == null)
+                                    {
+                                        return;
+                                    }
+
+                                    if (!necromancer.QEffects.All((eff) => eff.Name != "Improved Reinforced Skeleton"))
+                                    {
+                                        return;
+                                    }
+
+                                    necromancer.AddQEffect(new("Improved Reinforced Skeleton", "You also gain a +10-foot status bonus to your Speeds.", ExpirationCondition.ExpiresAtEndOfYourTurn, necromancer, IllustrationName.GraspingClawsUndead)
+                                    {
+                                        BonusToAllSpeeds = (_) => new Bonus(2, BonusType.Status, "Reinforced skeleton", true),
+                                    });
+                                })
+                            });
+                        })
+                    });
+                });
+
+            #endregion
+
+            yield return new TrueFeat(sanguineMasteryFeat, 12, "Your mastery over the intricacies of your fascination has allowed you to infuse your own blood with additional healing properties while increasing your ability to bleed out any foes that stand against you.", "You gain resistance to bleed damage equal to half your level. Additionally, if an enemy within 30 feet of you is bleeding, you gain fast healing equal to half your level. This fast healing is deactivated while you have the dying condition.\n\nIn addition, whenever you destroy a thrall, each enemy adjacent to the thrall takes 1 persistent bleed damage. If that creature is already taking bleed damage, instead increase its bleed damage by 1. A creature can have its bleed damage increased in this way only once per round.", [NecromancerTrait, Trait.ClassFeat])
+                .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(bloodNecromancerFeat), "You must be a blood necromancer.")
+                .WithIllustration(IllustrationName.BloodVendetta)
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(QEffect.DamageResistance(DamageKind.Bleed, creature.Level / 2));
+
+                    creature.AddQEffect(new("Sanguine Mastery", "If an enemy within 30 feet of you is bleeding, you gain fast healing equal to half your level. In addition, whenever you destroy a thrall, each enemy adjacent to the thrall takes 1 persistent bleed damage. If that creature is already taking bleed damage, instead increase its bleed damage by 1. A creature can have its bleed damage increased in this way only once per round.")
+                    {
+                        StateCheck = (effect) =>
+                        {
+                            if (effect.Owner.HP > 0 && effect.Owner.Battle.AllCreatures.Any((cre) => cre.EnemyOf(effect.Owner) && cre.DistanceTo(effect.Owner) <= 6 && !cre.QEffects.All((eff) => eff.Id != QEffectId.PersistentDamage || eff.Name == null || !eff.Name.Contains("bleed"))))
+                            {
+                                effect.Owner.AddQEffect(QEffect.FastHealing(effect.Owner.Level / 2).WithExpirationEphemeral());
+                            }
+                        },
+                        Tag = new NecromancerBenefitToThralls(async (_, thrall) =>
+                        {
+                            thrall.AddQEffect(new()
+                            {
+                                Tag = new ThrallOnDeath(async (effect, thrall2, killedByOwner) =>
+                                {
+                                    if (!killedByOwner)
+                                    {
+                                        return;
+                                    }
+
+                                    var necromancer = GetNecromancer(thrall);
+
+                                    if (necromancer == null)
+                                    {
+                                        return;
+                                    }
+
+                                    foreach (var neighbor in thrall2.Neighbours.Creatures)
+                                    {
+                                        if (neighbor.QEffects.Any((eff) => eff.Name == "AffectedBysanguineMastery"))
+                                        {
+                                            return;
+                                        }
+
+                                        var currentBleed = neighbor.QEffects.FirstOrDefault((eff) => eff.Id == QEffectId.PersistentDamage && eff.Name != null && eff.Name.Contains("bleed"));
+
+                                        var bleedAmount = DiceFormula.FromText("1");
+
+                                        if (currentBleed != null)
+                                        {
+                                            var originalDamage = DiceFormula.FromText(currentBleed.Name![..currentBleed.Name!.IndexOf(' ')]);
+
+                                            bleedAmount = bleedAmount.Add(originalDamage);
+                                        }
+
+                                        if (neighbor.EnemyOf(necromancer))
+                                        {
+                                            neighbor.AddQEffect(QEffect.PersistentDamage(bleedAmount, DamageKind.Bleed));
+
+                                            neighbor.AddQEffect(new QEffect()
+                                            {
+                                                Name = "AffectedBysanguineMastery"
+                                            }.WithExpirationAtStartOfSourcesTurn(necromancer, 1));
+                                        }
+                                    }
+                                })
+                            });
+                        })
+                    });
+                });
+
+            yield return new TrueFeat(thickSkinFeat, 12, "You thicken your skin by adding an impossibly thin layer of dense muscle directly under the surface.", "Increase your maximum Hit Points by your level. The first time each round you destroy a thrall, each enemy adjacent to you must succeed at a Fortitude save against your spell DC or become sickened 1.", [NecromancerTrait, Trait.ClassFeat])
+                .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(fleshMagicianFeat), "You must be a flesh magician.")
+                .WithIllustration(IllustrationName.Stoneskin)
+                .WithOnCreature((creature) =>
+                {
+                    creature.MaxHP += creature.Level;
+
+                    creature.AddQEffect(new("Thick Skin", "Increase your maximum Hit Points by your level. The first time each round you destroy a thrall, each enemy adjacent to you must succeed at a Fortitude save against your spell DC or become sickened 1.")
+                    {
+                        Tag = new NecromancerBenefitToThralls(async (_, thrall) =>
+                        {
+                            thrall.AddQEffect(new()
+                            {
+                                Tag = new ThrallOnDeath(async (effect, thrall2, killedByOwner) =>
+                                {
+                                    if (!killedByOwner)
+                                    {
+                                        return;
+                                    }
+
+                                    var necromancer = GetNecromancer(thrall);
+
+                                    if (necromancer == null)
+                                    {
+                                        return;
+                                    }
+
+                                    var thickSkin = necromancer.QEffects.First((eff) => eff.Name == "Thick Skin");
+
+                                    if (thickSkin == null || thickSkin.UsedThisTurn)
+                                    {
+                                        return;
+                                    }
+
+                                    thickSkin.UsedThisTurn = true;
+
+                                    foreach (var neighbor in necromancer.Neighbours.Creatures)
+                                    {
+                                        if (neighbor.EnemyOf(necromancer))
+                                        {
+                                            var savingThrow = await CommonSpellEffects.RollSavingThrowAsync(neighbor, CombatAction.CreateSimple(necromancer, "Thick Skin"), Defense.Fortitude, GetNecromancerSpellDC(necromancer) ?? 10);
+
+                                            if (savingThrow <= CheckResult.Failure)
+                                            {
+                                                neighbor.AddQEffect(QEffect.Sickened(1, GetNecromancerSpellDC(necromancer) ?? 10));
+                                            }
+                                        }
+                                    }
+                                })
+                            });
+                        })
+                    });
+                });
+
+            #endregion
+
+            #region Level 14 Feats
+
+            yield return new TrueFeat(amalgamateFeat, 14, "You create a single mighty abomination using the pieces of two expendable thralls.", "Destroy all of your thralls in a 10-foot burst within 30 feet (minimum of two thralls), fusing them into an amalgamation. An amalgamation is a single Large thrall with a reach of 10 feet and a Speed of 25 feet. It gains a status bonus to damage rolls on its Strikes equal to your level.", [NecromancerTrait, Trait.ClassFeat, Trait.Concentrate])
+                .WithActionCost(1)
+                .WithIllustration(new SideBySideIllustration(IllustrationName.ZombieShambler256, IllustrationName.ZombieShambler256))
+                .WithOnCreature((Creature creature) =>
+                {
+                    creature.AddQEffect(new()
+                    {
+                        ProvideMainAction = (effect) =>
+                        {
+                            return (ActionPossibility)new CombatAction(effect.Owner, new SideBySideIllustration(GetThrallIllustration(effect.Owner), GetThrallIllustration(effect.Owner)), "Amalgamate", [Trait.Concentrate, NecromancerTrait], "Destroy all of your thralls in a 10-foot burst within 30 feet (minimum of two thralls), fusing them into an amalgamation. An amalgamation is a single Large thrall with a reach of 10 feet and a Speed of 25 feet. It gains a status bonus to damage rolls on its Strikes equal to your level.",
+                                Target.Burst(6, 1))
+                            .WithActionCost(1)
+                            .WithSoundEffect(SfxName.ExoskeletonExtrude)
+                            .WithEffectOnEachTile(async (action, user, chosenTiles) =>
+                            {
+                                var thrallList = new List<Creature>();
+
+                                int? xPos = null;
+                                int? yPos = null;
+
+                                foreach (var tile in chosenTiles)
+                                {
+                                    if (tile.PrimaryOccupant != null)
+                                    {
+                                        if (IsThrallTo(user, tile.PrimaryOccupant))
+                                        {
+                                            thrallList.Add(tile.PrimaryOccupant);
+                                        }
+                                        else
+                                        {
+                                            user.Actions.RevertExpendingOfResources(action.ActuallySpentActions, action);
+
+                                            if (user.Spellcasting != null)
+                                            {
+                                                user.Spellcasting.FocusPoints++;
+                                            }
+
+                                            return;
+                                        }
+                                    }
+
+                                    if (xPos == null || tile.X < xPos)
+                                    {
+                                        xPos = tile.X;
+                                    }
+
+                                    if (yPos == null || tile.Y < yPos)
+                                    {
+                                        yPos = tile.Y;
+                                    }
+                                }
+
+                                if (thrallList.Count < 2)
+                                {
+                                    user.Actions.RevertExpendingOfResources(action.ActuallySpentActions, action);
+
+                                    if (user.Spellcasting != null)
+                                    {
+                                        user.Spellcasting.FocusPoints++;
+                                    }
+
+                                    return;
+                                }
+
+                                foreach (var thrall in thrallList)
+                                {
+                                    await KillThrall(thrall);
+
+                                    thrall.Occupies.PrimaryOccupant = null;
+                                }
+
+                                var amalgamation = CreateThrall(user, user.MaximumSpellRank, name: "Amalgamation", traits: [Trait.Large]);
+                                amalgamation.BaseSpeed = 5;
+                                amalgamation.AddQEffect(new("Amalgamation", "The amalgamation has a +{} status bonus to damage rolls on its strikes.")
+                                {
+                                    Tag = user.Level,
+                                    Illustration = new SideBySideIllustration(GetThrallIllustration(user), GetThrallIllustration(user)),
+                                    BonusToDamage = (effect, attack, _) =>
+                                    {
+                                        if (attack.HasTrait(Trait.Attack) && attack.HasTrait(Trait.Unarmed) && effect.Tag is int extraDamage)
+                                        {
+                                            return new Bonus(extraDamage, BonusType.Status, "amalgamation", true);
+                                        }
+
+                                        return null;
+                                    }
+                                });
+
+                                user.Battle.SpawnCreature(amalgamation, effect.Owner.OwningFaction, xPos!.Value, yPos!.Value);
+                            });
+                        }
+                    });
+                });
+
+            yield return new TrueFeat(bloodPoolFeat, 14, "You use the lifeblood of your enemies to heal your allies.", "{b}Trigger{/b} A creature with blood within 30 feet of you dies or takes bleed damage.\n\nYou pool the blood of the creature on the ground in a space adjacent to the triggering creature, infusing it with healing properties. The pool lasts for 1 minute or until absorbed by an ally. An ally in the blood pool can absorb it as a free action, regaining Hit Points equal to your level.", [NecromancerTrait, Trait.ClassFeat])
+                .WithActionCost(-2)
+                .WithIllustration(((Illustration)IllustrationName.WhirlpoolTile).Tintify(Color.Red))
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new("Blood Pool", "When an enemy within 30 feet dies or takes bleed damage, you can use your reaction to create a blood pool that heals allies.")
+                    {
+                        StateCheck = (bloodPoolEffect) =>
+                        {
+                            foreach (Creature creature in bloodPoolEffect.Owner.Battle.AllCreatures)
+                            {
+                                if (creature.EnemyOf(bloodPoolEffect.Owner))
+                                {
+                                    creature.AddQEffect(new(ExpirationCondition.Ephemeral)
+                                    {
+                                        Source = bloodPoolEffect.Owner,
+                                        AfterYouTakeDamageOfKind = async (effect, _, damageKind) =>
+                                        {
+                                            if (damageKind != DamageKind.Bleed)
+                                            {
+                                                return;
+                                            }
+
+                                            var enemy = effect.Owner;
+                                            var necromancer = effect.Source;
+
+                                            if (necromancer == null || creature.DistanceTo(effect.Owner) > 6 || effect.Owner.HasLineOfEffectTo(creature.Occupies) >= CoverKind.Blocked || necromancer.Actions.IsReactionUsedUp)
+                                            {
+                                                return;
+                                            }
+
+                                            var tile = await necromancer.Battle.AskToChooseATile(necromancer, enemy.Neighbours.Tiles, new SideBySideIllustration(necromancer.Illustration, ((Illustration)IllustrationName.WhirlpoolTile).Tintify(Color.Red)), $"Do you want to use your reaction to spawn a blood pool?", "Spawn here", true, true, null, "Don't spawn a blood pool");
+
+                                            if (tile == null)
+                                            {
+                                                return;
+                                            }
+
+                                            if (!tile.TileQEffects.All((eff) => eff.Name != "Blood Pool"))
+                                            {
+                                                return;
+                                            }
+
+                                            necromancer.Actions.UseUpReaction();
+                                            tile.AddQEffect(new()
+                                            {
+                                                Name = "Blood Pool",
+                                                Illustration = ((Illustration)IllustrationName.WhirlpoolTile).Tintify(Color.Red),
+                                                StateCheck = (tileEffect) =>
+                                                {
+                                                    if (tileEffect.Owner.PrimaryOccupant == null)
+                                                    {
+                                                        return;
+                                                    }
+
+                                                    tileEffect.Owner.PrimaryOccupant.AddQEffect(new()
+                                                    {
+                                                        ExpiresAt = ExpirationCondition.Ephemeral,
+                                                        ProvideMainAction = (actionEffect) =>
+                                                        {
+                                                            return (ActionPossibility)new CombatAction(tileEffect.Owner.PrimaryOccupant, ((Illustration)IllustrationName.WhirlpoolTile).Tintify(Color.Red), "Absorb Blood Pool", [Trait.Basic, Trait.Healing], $"Absorb the blood pool to regain {necromancer.Level} hit points.", Target.Self())
+                                                                .WithActionCost(0)
+                                                                .WithEffectOnSelf(async (action, user) =>
+                                                                {
+                                                                    await user.HealAsync(DiceFormula.FromText($"{necromancer.Level}"), action);
+
+                                                                    tileEffect.ExpiresAt = ExpirationCondition.Immediately;
+                                                                });
+                                                        }
+                                                    });
+                                                }
+                                            });
+                                        },
+                                        WhenCreatureDiesAtStateCheckAsync = async (effect) =>
+                                        {
+                                            var enemy = effect.Owner;
+                                            var necromancer = effect.Source;
+
+                                            if (necromancer == null || creature.DistanceTo(effect.Owner) > 6 || effect.Owner.HasLineOfEffectTo(creature.Occupies) >= CoverKind.Blocked || necromancer.Actions.IsReactionUsedUp)
+                                            {
+                                                return;
+                                            }
+
+                                            var tile = await necromancer.Battle.AskToChooseATile(necromancer, enemy.Neighbours.Tiles, new SideBySideIllustration(necromancer.Illustration, ((Illustration)IllustrationName.WhirlpoolTile).Tintify(Color.Red)), $"Do you want to use your reaction to spawn a blood pool?", "Spawn here", true, true, null, "Don't spawn a blood pool");
+
+                                            if (tile == null)
+                                            {
+                                                return;
+                                            }
+
+                                            if (!tile.TileQEffects.All((eff) => eff.Name != "Blood Pool"))
+                                            {
+                                                return;
+                                            }
+
+                                            necromancer.Actions.UseUpReaction();
+                                            tile.AddQEffect(new()
+                                            {
+                                                Name = "Blood Pool",
+                                                Illustration = ((Illustration)IllustrationName.WhirlpoolTile).Tintify(Color.Red),
+                                                StateCheck = (tileEffect) =>
+                                                {
+                                                    if (tileEffect.Owner.PrimaryOccupant == null)
+                                                    {
+                                                        return;
+                                                    }
+
+                                                    tileEffect.Owner.PrimaryOccupant.AddQEffect(new()
+                                                    {
+                                                        ExpiresAt = ExpirationCondition.Ephemeral,
+                                                        ProvideMainAction = (actionEffect) =>
+                                                        {
+                                                            return (ActionPossibility)new CombatAction(tileEffect.Owner.PrimaryOccupant, ((Illustration)IllustrationName.WhirlpoolTile).Tintify(Color.Red), "Absorb Blood Pool", [Trait.Basic, Trait.Healing], $"Absorb the blood pool to regain {necromancer.Level} hit points.", Target.Self())
+                                                                .WithActionCost(0)
+                                                                .WithEffectOnSelf(async (action, user) =>
+                                                                {
+                                                                    await user.HealAsync(DiceFormula.FromText($"{necromancer.Level}"), action);
+
+                                                                    tileEffect.ExpiresAt = ExpirationCondition.Immediately;
+                                                                });
+                                                        }
+                                                    });
+                                                }
+                                            });
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                    });
+                });
+
+            yield return new TrueFeat(instictualCreationFeat, 14, "You have trained to never be caught without some semblance of necromantic defense.", "Create two thalls in spaces adjacent to you at the start of combat.", [NecromancerTrait, Trait.ClassFeat])
+                .WithIllustration(new SideBySideIllustration(IllustrationName.ZombieShambler256, IllustrationName.ZombieShambler256))
+                .WithOnCreature((creature) =>
+                {
+                    creature.AddQEffect(new("Instictual Creation", "Create two thalls in spaces adjacent to you at the start of combat.")
+                    {
+                        StartOfCombat = async (effect) =>
+                        {
+                            var tile = await effect.Owner.Battle.AskToChooseATile(effect.Owner, effect.Owner.Neighbours.Tiles, IllustrationName.BloodBooster, $"Select where to spawn a {effect.Owner.Name}'s thrall.", "Spawn here", true, true, null, "Don't spawn a thrall");
+
+                            if (tile == null)
+                            {
+                                return;
+                            }
+
+                            effect.Owner.Battle.SpawnCreature(CreateThrall(effect.Owner, effect.Owner.MaximumSpellRank), effect.Owner.OwningFaction, tile);
+
+                            tile = await effect.Owner.Battle.AskToChooseATile(effect.Owner, creature.Neighbours.Tiles, IllustrationName.BloodBooster, $"Select where to spawn a {effect.Owner.Name}'s second thrall.", "Spawn here", true, true, null, "Don't spawn a thrall");
+
+                            if (tile == null)
+                            {
+                                return;
+                            }
+
+                            effect.Owner.Battle.SpawnCreature(CreateThrall(effect.Owner, effect.Owner.MaximumSpellRank), effect.Owner.OwningFaction, tile);
+                        }
                     });
                 });
 
@@ -1676,6 +2550,132 @@ namespace Necromancer
                     else
                     {
                         user.Actions.RevertExpendingOfResources(2, spell);
+
+                        if (user.Spellcasting != null)
+                        {
+                            user.Spellcasting.FocusPoints++;
+                        }
+                    }
+                });
+
+                mainSpell.ProjectileCount = 0;
+
+                return mainSpell;
+            });
+
+            #endregion
+
+            #region Blossoming Gore
+
+            NecromancerSpells[NecromancerSpell.BlossomingGore] = ModManager.RegisterNewSpell("Blossoming Gore", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
+            {
+                var mainSpell = Spells.CreateModern(IllustrationName.PersistentBleed, "Blossoming Gore",
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon],
+                    "By spilling the blood of a thrall, you grow a large field of bloody roses that feeds on the life force of those around it and uses it to create thralls that do your bidding.",
+                    $"This field appears in a 20-foot emanation from your thrall's space, and that thrall is destroyed. A creature that enters or starts its turn in the area takes {spellLevel * 2} persistent bleed damage from the rose’s thorns. You can Dismiss this spell. If a bleeding creature ends its turn in the area, it must attempt a Fortitude saving throw.{S.FourDegreesOfSuccess("The creature is unaffected.", "The creature is drained 1.", "The creature is drained 1, and a single thrall is created in an unoccupied space adjacent to the field.", "The creature becomes drained 2, and 2 thralls are created in unoccupied spaces adjacent to the field.")}",
+                    CreateThrallTarget(12), 1, null)
+                .WithActionCost(2)
+                .WithHeighteningNumerical(spellLevel, 5, inCombat, 1, "The persistent bleed damage increases by 2.")
+                .WithEffectOnEachTarget(async (CombatAction spell, Creature user, Creature target, CheckResult _) =>
+                {
+                    var commandThrallToTakeAction = new CombatAction(target, spell.Illustration, "Blossoming Gore", [Trait.Spell, Trait.Occult, Trait.Necromancy, NecromancerTrait], "", Target.Emanation(4))
+                    .WithActionCost(0)
+                    .WithSoundEffect(SfxName.ShortRain)
+                    .WithProjectileCone(VfxStyle.BasicProjectileCone(spell.Illustration))
+                    .WithEffectOnEachTile(async (combatAction, thrall, tiles) =>
+                    {
+                        var controller = GetNecromancer(thrall);
+
+                        var zone = Zone.Spawn(user, ZoneAttachment.StableBurst(tiles.ToList()))
+                            .WithOncePerRoundEffectWhenCreatureBeginsTurnOrEnters(async (creature) =>
+                            {
+                                creature.AddQEffect(QEffect.PersistentDamage($"{combatAction.SpellLevel * 2}", DamageKind.Bleed));
+
+                                return true;
+                            });
+
+                        zone.TileEffectCreator = (tiles) =>
+                        {
+                            return new TileQEffect()
+                            {
+                                Illustration = new ScrollIllustration(IllustrationName.Rubble, IllustrationName.Underbrush1),
+                                VisibleDescription = $"A creature that enters or starts its turn here takes {combatAction.SpellLevel * 2} persistent bleed damage. When a bleeding creature ends its turn here, it must make a Fortitude save or become drained and summon thralls controlled by {controller.Name}."
+                            };
+                        };
+
+                        zone.AfterCreatureEndsItsTurnHere = async (creature) =>
+                        {
+                            if (creature.QEffects.FirstOrDefault((eff) => eff.Id == QEffectId.PersistentDamage && eff.Name != null && eff.Name.Contains("bleed")) == null)
+                            {
+                                return;
+                            }
+
+                            var result = await CommonSpellEffects.RollSavingThrowAsync(creature, spell, Defense.Fortitude, spell.SpellcastingSource?.GetSpellSaveDC(spell) ?? 0);
+
+                            if (result == CheckResult.Success)
+                            {
+                                creature.AddQEffect(QEffect.Drained(1));
+                            }
+                            else if(result == CheckResult.Failure)
+                            {
+                                creature.AddQEffect(QEffect.Drained(1));
+
+                                var necromancer = GetNecromancer(thrall);
+
+                                if (necromancer != null)
+                                {
+                                    var tile = await necromancer.Battle.AskToChooseATile(necromancer, creature.Neighbours.Tiles, IllustrationName.PersistentBleed, $"{creature.Name} failed its save against {necromancer}'s Blossoming Gore. Select where to spawn a thrall.", "Spawn here", true, true, null, "Don't choose a square");
+
+                                    if (tile == null)
+                                    {
+                                        return;
+                                    }
+
+                                    necromancer.Battle.SpawnCreature(CreateThrall(necromancer, necromancer.MaximumSpellRank), necromancer.OwningFaction, tile);
+                                }
+
+                            }
+                            else if (result == CheckResult.CriticalFailure)
+                            {
+                                creature.AddQEffect(QEffect.Drained(2));
+
+                                var necromancer = GetNecromancer(thrall);
+
+                                if (necromancer != null)
+                                {
+                                    var tile = await necromancer.Battle.AskToChooseATile(necromancer, creature.Neighbours.Tiles, IllustrationName.BloodBooster, $"{creature.Name} critically failed its save against {necromancer}'s Blossoming Gore. Select where to spawn a thrall.", "Spawn here", true, true, null, "Don't choose a square");
+
+                                    if (tile == null)
+                                    {
+                                        return;
+                                    }
+
+                                    necromancer.Battle.SpawnCreature(CreateThrall(necromancer, necromancer.MaximumSpellRank), necromancer.OwningFaction, tile);
+
+                                    tile = await necromancer.Battle.AskToChooseATile(necromancer, creature.Neighbours.Tiles, IllustrationName.BloodBooster, $"{creature.Name} critically failed its save against {necromancer}'s Blossoming Gore. Select where to spawn a second thrall.", "Spawn here", true, true, null, "Don't choose a square");
+
+                                    if (tile == null)
+                                    {
+                                        return;
+                                    }
+
+                                    necromancer.Battle.SpawnCreature(CreateThrall(necromancer, necromancer.MaximumSpellRank), necromancer.OwningFaction, tile);
+                                }
+                            }
+                        };
+
+                        zone.Apply();
+                    });
+
+                    commandThrallToTakeAction.SpellLevel = spell.SpellLevel;
+
+                    if (await target.Battle.GameLoop.FullCast(commandThrallToTakeAction))
+                    {
+                        await KillThrall(target);
+                    }
+                    else
+                    {
+                        user.Actions.RevertExpendingOfResources(spell.ActuallySpentActions, spell);
 
                         if (user.Spellcasting != null)
                         {
@@ -2570,7 +3570,7 @@ namespace Necromancer
 
                     if (thrallList.Count == 0)
                     {
-                        user.Actions.RevertExpendingOfResources(2, spell);
+                        user.Actions.RevertExpendingOfResources(spell.ActuallySpentActions, spell);
 
                         if (user.Spellcasting != null)
                         {
@@ -2966,6 +3966,23 @@ namespace Necromancer
                 });
         }
 
+        private static Feat CreateReinforcedSkeletonResistanceFeat(FeatName featName, string humanizedResistanceString, params DamageKind[] resistances)
+        {
+            return new Feat(featName, null, $"You gain resistance equal to half your level to {humanizedResistanceString}.", [], null)
+                .WithOnCreature((creature) =>
+                {
+                    foreach (var damageKind in resistances)
+                    {
+                        creature.AddQEffect(QEffect.DamageResistance(damageKind, creature.Level / 2));
+                    }
+                });
+        }
+
+        public static CreatureTarget CreateWeaponThrallTarget(Trait weaponTrait = Trait.Weapon)
+        {
+            return new CreatureTarget(RangeKind.Melee, [MeleeReachCreatureTargetingRequirement.WithWeaponOfTrait(weaponTrait)], (Target _, Creature _, Creature _) => -2.14748365E+09f).WithAdditionalConditionOnTargetCreature((user2, target) => IsThrallTo(user2, target) ? Usability.Usable : Usability.NotUsableOnThisCreature("not a thrall controlled by you"));
+        }
+
         public static Creature CreateThrall(Creature user, int spellLevel, Guid? identifier = null, bool movable = true, string name = "Thrall", Trait[]? traits = null)
         {
             var thrall = new Creature(GetThrallIllustration(user), $"{user}'s {name}",
@@ -3022,7 +4039,7 @@ namespace Necromancer
                     {
                         if (e.Tag is ThrallOnDeath deathEffect)
                         {
-                            await deathEffect.Call(effect, thrall);
+                            await deathEffect.Call(effect, thrall, false);
                         }
                     }
 
@@ -3048,7 +4065,7 @@ namespace Necromancer
                         {
                             if (e.Tag is ThrallOnDeath deathEffect)
                             {
-                                deathEffect.Call(effect, thrall);
+                                deathEffect.Call(effect, thrall, false);
                             }
                         }
 
@@ -3164,7 +4181,7 @@ namespace Necromancer
             {
                 if (effect.Tag is ThrallOnDeath deathEffect)
                 {
-                    await deathEffect.Call(effect, thrall);
+                    await deathEffect.Call(effect, thrall, true);
                 }
             }
 
@@ -3198,6 +4215,32 @@ namespace Necromancer
         #endregion
 
         #region Misc
+
+        private static List<CombatAction> CreateCombatManeuverPossibility(Creature self, Trait maneuverTrait, string maneuverName, Func<Creature, Item, CombatAction> createCombatManeuver)
+        {
+            var list = new List<CombatAction>();
+            foreach (var meleeWeapon in self.MeleeWeapons)
+            {
+                if (meleeWeapon.HasTrait(maneuverTrait))
+                {
+                    list.Add(createCombatManeuver(self, meleeWeapon));
+                }
+            }
+
+            if (list.Count >= 1)
+            {
+                if (self.HasFreeHand)
+                {
+                    list.Add(createCombatManeuver(self, self.UnarmedStrike));
+                }
+
+                return list;
+            }
+
+            list.Add(createCombatManeuver(self, self.UnarmedStrike));
+
+            return list;
+        }
 
         private static CombatAction CreateEscapeAgainstDC(Creature self, Creature grappler, QEffect grappled, int dc)
         {
@@ -3376,9 +4419,9 @@ namespace Necromancer
 
     public class ThrallOnDeath
     {
-        public Func<QEffect, Creature, Task> DeathEffect { get; private set; }
+        public Func<QEffect, Creature, bool, Task> DeathEffect { get; private set; }
 
-        public ThrallOnDeath(Func<QEffect, Creature, Task> deathEffect)
+        public ThrallOnDeath(Func<QEffect, Creature, bool, Task> deathEffect)
         {
             DeathEffect = deathEffect;
         }
@@ -3390,9 +4433,9 @@ namespace Necromancer
             return a;
         }
 
-        public Task Call(QEffect effect, Creature thrall)
+        public Task Call(QEffect effect, Creature thrall, bool killedByOwner)
         {
-            return DeathEffect(effect, thrall);
+            return DeathEffect(effect, thrall, killedByOwner);
         }
     }
 
