@@ -1,5 +1,6 @@
 ﻿using Dawnsbury.Audio;
 using Dawnsbury.Core;
+using Dawnsbury.Core.Animations;
 using Dawnsbury.Core.Animations.AuraAnimations;
 using Dawnsbury.Core.Animations.Movement;
 using Dawnsbury.Core.CharacterBuilder;
@@ -63,6 +64,12 @@ namespace Inventor
 
         public readonly static Trait InventorTrait = ModManager.RegisterTrait("Inventor");
 
+        public static Trait RangedTripTrait = ModManager.RegisterTrait("InventorRangedTrip",
+            new("Ranged Trip", true, "This weapon can be used to Trip with the Athletics skill at a distance up to the weapon's first range increment. The skill check takes a –2 circumstance penalty. You can add the weapon's item bonus to attack rolls as a bonus to the check. As with using a melee weapon to trip, a ranged trip doesn't deal any damage when used to Trip.", true, Color.Transparent, false, false));
+
+        public static Trait TetheredTrait = ModManager.RegisterTrait("InventorTethered",
+            new("Tethered", true, "This weapon is attached to a length of rope or chain that allows you to retrieve it after it has left your hand. If you have a free hand (including if you've just thrown a two-handed tethered weapon and have a hand holding nothing but the weapon's tether), you can use an Interact action to pull the weapon back into your grasp after you have thrown it as a ranged attack or after it has been disarmed (unless it's being held by another creature).", true, Color.Transparent, false, false));
+
         public readonly static Trait UnstableTrait = ModManager.RegisterTrait("Unstable");
 
         public static IEnumerable<Feat> LoadAll()
@@ -71,7 +78,7 @@ namespace Inventor
 
             var inventorFeat = ModManager.RegisterFeatName("InventorFeat", "Inventor");
 
-            var modificationTrait = ModManager.RegisterTrait("Modification");
+            var modificationTrait = ModManager.RegisterTrait("Modification", new("Modification", false));
             var initialModificationTrait = ModManager.RegisterTrait("Initial Modification");
             var breakthroughModificationTrait = ModManager.RegisterTrait("Breakthrough Modification");
             var revolutionaryModificationTrait = ModManager.RegisterTrait("Revolutionary Modification");
@@ -90,6 +97,7 @@ namespace Inventor
 
             var acceleratedMobilityFeat = ModManager.RegisterFeatName("InventorAcceleratedMobility", "Accelerated Mobility");
             var advancedRangefinderFeat = ModManager.RegisterFeatName("InventorAdvancedRangefinder", "Advanced Rangefinder");
+            var bluntShotFeat = ModManager.RegisterFeatName("InventorBluntShot", "Blunt Shot");
             var hamperingStrikesFeat = ModManager.RegisterFeatName("InventorHamperingStrikes", "Hampering Strikes");
             var harmonicOscillatorFeat = ModManager.RegisterFeatName("InventorHarmonicOscillator", "Harmonic Oscillator");
             var heftyCompositionFeat = ModManager.RegisterFeatName("InventorHeftyComposition", "Hefty Composition");
@@ -99,6 +107,7 @@ namespace Inventor
             var phlogistonicRegulatorFeat = ModManager.RegisterFeatName("InventorPhlogistonicRegulator", "Phlogistonic Regulator");
             var projectileLauncherFeat = ModManager.RegisterFeatName("InventorProjectileLauncher", "Projectile Launcher");
             var razorProngsFeat = ModManager.RegisterFeatName("InventorRazorProngs", "Razor Prongs");
+            var ropeShotFeat = ModManager.RegisterFeatName("InventorRopeShot", "Rope Shot");
             var speedBoostersFeat = ModManager.RegisterFeatName("InventorSpeedBoosters", "Speed Boosters");
             var subtleDampenersFeat = ModManager.RegisterFeatName("InventorSubtleDampeners", "Subtle Dampeners");
             var wonderGearsFeat = ModManager.RegisterFeatName("InventorWonderGears", "Wonder Gears");
@@ -251,7 +260,7 @@ namespace Inventor
 
             #region Innovation Feats
             
-            var armorInnovationFeat = new Feat(armorInnovationFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "You gain proficiency in heavy armor. Whenever you gain a class feature that grants you expert or greater proficiency in any type of armor, you also gain that proficiency in the heavy armor.", [], null).WithOnSheet(delegate (CalculatedCharacterSheetValues values)
+            var armorInnovationFeat = new Feat(armorInnovationFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "You become trained in heavy armor. Whenever you gain a class feature that grants you expert or greater proficiency in any type of armor, you also gain that proficiency in the heavy armor.", [], null).WithOnSheet(delegate (CalculatedCharacterSheetValues values)
             {
                 values.SetProficiency(Trait.HeavyArmor, Proficiency.Trained);
 
@@ -586,9 +595,9 @@ namespace Inventor
                 };
             });
 
-            yield return new Feat(advancedRangefinderFeat, "A carefully tuned scope or targeting device makes your weapon especially good at hitting weak points.", "The ranged weapon in your left hand gains the backstabber trait and its range increment increases by 10 feet.", new() { modificationTrait, initialModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
+            yield return new Feat(advancedRangefinderFeat, "A carefully tuned scope or targeting device makes your weapon especially good at hitting weak points.", "The ranged weapon in your left hand at the start of combat gains the backstabber trait and its range increment increases by 10 feet.", new() { modificationTrait, initialModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
             {
-                creature.AddQEffect(new("Advanced Rangefinder", "The ranged weapon in your left hand gains the backstabber trait and its range increment increases by 10 feet.")
+                creature.AddQEffect(new("Advanced Rangefinder", "The ranged weapon in your left hand at the start of combat gains the backstabber trait and its range increment increases by 10 feet.")
                 {
                     StartOfCombat = async delegate (QEffect effect)
                     {
@@ -605,6 +614,80 @@ namespace Inventor
                     }
                 });
             });
+
+            yield return new Feat(bluntShotFeat, "Your weapon innovation can file the edges off your ammunition and adjust the blunt force of the shot to deliver a bludgeoning attack when necessary.", "The ranged weapon in your left hand at the start of combat gains the ranged trip and versatile bludgeoning traits.", new() { modificationTrait, initialModificationTrait, weaponTrait }, null)
+                .WithOnCreature((inventor) =>
+                {
+                    inventor.AddQEffect(new("Blunt Shot", "The ranged weapon in your left hand at the start of combat gains the ranged trip and versatile bludgeoning traits.")
+                    {
+                        StartOfCombat = async (qEffect) =>
+                        {
+                            var primaryWeapon = GetRealPrimaryWeapon(qEffect.Owner);
+
+                            if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Ranged))
+                            {
+                                return;
+                            }
+
+                            primaryWeapon.Traits.AddRange([RangedTripTrait, Trait.VersatileB]);
+
+                            primaryWeapon.ProvidesItemAction = (creature, item) =>
+                            {
+                                if (item.WeaponProperties == null)
+                                {
+                                    return null;
+                                }
+
+                                var creatureTarget = Target.Ranged(item.WeaponProperties.RangeIncrement * 5).WithAdditionalConditionOnTargetCreature(new TargetMustNotBeTwoSizesAboveYouCreatureTargetingRequirement()).WithAdditionalConditionOnTargetCreature(new CombatManeuverCorporealityCreatureTargetingRequirement())
+                                    .WithAdditionalConditionOnTargetCreature(new NotCreatureTargetingRequirement(new YouHaveQEffectCreatureTargetingRequirement(QEffectId.AquaticCombat, "swimming"), Usability.NotUsable("You can't trip anyone underwater.")))
+                                    .WithAdditionalConditionOnTargetCreature((Creature a, Creature d) => d.HasEffect(QEffectId.Prone) ? Usability.CommonReasons.TargetIsAlreadyProne : Usability.Usable);
+
+                                return (ActionPossibility)new CombatAction(creature, new SideBySideIllustration(IllustrationName.Trip, item.Illustration), "Ranged Trip", [InventorTrait, Trait.Attack, Trait.Basic, Trait.Trip, Trait.AttackDoesNotTargetAC], $"Trip an enemy within {item.WeaponProperties.RangeIncrement * 5} feet.", creatureTarget)
+                                    .WithActionCost(1)
+                                    .WithItem(item)
+                                    .WithActiveRollSpecification(new(TaggedChecks.SkillCheck(Skill.Athletics).WithExtraBonus((_, _, _) => new(-2, BonusType.Circumstance, "ranged trip", false)).WithExtraBonus((action, _, _) => new(item.WeaponProperties.ItemBonus, BonusType.Item, $"{item.Name}", true)), TaggedChecks.DefenseDC(Defense.Reflex)))
+                                    .WithSoundEffect(SfxName.Trip)
+                                    .WithProjectileCone(new(1, ProjectileKind.Arrow, IllustrationName.ArrowProjectile))
+                                    .WithEffectOnEachTarget(async (action, user, target, result) =>
+                                    {
+                                        if (action.Item == null)
+                                        {
+                                            return;
+                                        }
+
+                                        DiceFormula? basicDamage = (result == CheckResult.CriticalSuccess) ? DiceFormula.FromText("1d6", "Falling damage") : null;
+
+                                        foreach (QEffect qEffect in user.QEffects)
+                                        {
+                                            if (qEffect.ModifyTripFallingDamage != null)
+                                            {
+                                                basicDamage = await qEffect.ModifyTripFallingDamage(qEffect, action, target, result, basicDamage);
+                                            }
+                                        }
+
+                                        if (result >= CheckResult.Success)
+                                        {
+                                            await target.FallProne();
+                                        }
+
+                                        if (basicDamage != null)
+                                        {
+                                            await CommonSpellEffects.DealDirectSplashDamage(action, basicDamage, target, DamageKind.Bludgeoning);
+                                        }
+
+                                        if (action.Item.HasTrait(Trait.Thrown) || action.Item.HasTrait(Trait.ThrownOnly) || !action.Item.HasTrait(Trait.Ranged))
+                                        {
+                                            user.Battle.Log($"{user.Name}'s {action.Item} drops at {target.Name}'s feet.");
+                                            user.DropItem(item);
+
+                                            user.Occupies.DroppedItems.Remove(item);
+                                            target.Occupies.DroppedItems.Add(item);
+                                        }
+                                    });
+                            };
+                        }
+                    });
+                });
 
             yield return new Feat(hamperingStrikesFeat, "You've added long, snagging spikes to your weapon, which you can use to impede your foes' movement.", "The melee weapon in your left hand at the start of combat gains the disarm and versatile piercing traits.", new() { modificationTrait, initialModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
             {
@@ -705,6 +788,139 @@ namespace Inventor
                     }
                 });
             });
+
+            yield return new Feat(ropeShotFeat, "Your weapon can shoot projectiles that split into simple ropes or nets around your foes’ legs to trip your targets.", "The ranged or thrown weapon in your left hand at the start of combat gains the ranged trip trait. It also gains the tethered trait if it is thrown.", new() { modificationTrait, initialModificationTrait, weaponTrait }, null)
+                .WithOnCreature((inventor) =>
+                {
+                    inventor.AddQEffect(new("Rope Shot", "The ranged weapon in your left hand at the start of combat gains the ranged trip trait. It also gains the tethered trait if it is thrown.")
+                    {
+                        StartOfCombat = async (qEffect) =>
+                        {
+                            var primaryWeapon = GetRealPrimaryWeapon(qEffect.Owner);
+
+                            if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed)
+                                || (!primaryWeapon.HasTrait(Trait.Ranged) && !primaryWeapon.HasTrait(Trait.Thrown) && !primaryWeapon.HasTrait(Trait.Thrown10Feet)
+                                && !primaryWeapon.HasTrait(Trait.Thrown20Feet) && !primaryWeapon.HasTrait(Trait.Thrown30Feet) && !primaryWeapon.HasTrait(Trait.Thrown40Feet)
+                                && !primaryWeapon.HasTrait(Trait.Thrown50Feet) && !primaryWeapon.HasTrait(Trait.Thrown60Feet)))
+                            {
+                                return;
+                            }
+
+                            var identifier = Guid.NewGuid();
+                            primaryWeapon.Tag = identifier;
+
+                            primaryWeapon.Traits.Add(RangedTripTrait);
+
+                            primaryWeapon.ProvidesItemAction = (creature, item) =>
+                            {
+                                if (item.WeaponProperties == null)
+                                {
+                                    return null;
+                                }
+
+                                var creatureTarget = Target.Ranged(item.WeaponProperties.RangeIncrement * 5).WithAdditionalConditionOnTargetCreature(new TargetMustNotBeTwoSizesAboveYouCreatureTargetingRequirement()).WithAdditionalConditionOnTargetCreature(new CombatManeuverCorporealityCreatureTargetingRequirement())
+                                    .WithAdditionalConditionOnTargetCreature(new NotCreatureTargetingRequirement(new YouHaveQEffectCreatureTargetingRequirement(QEffectId.AquaticCombat, "swimming"), Usability.NotUsable("You can't trip anyone underwater.")))
+                                    .WithAdditionalConditionOnTargetCreature((Creature a, Creature d) => d.HasEffect(QEffectId.Prone) ? Usability.CommonReasons.TargetIsAlreadyProne : Usability.Usable);
+
+                                return (ActionPossibility)new CombatAction(creature, new SideBySideIllustration(IllustrationName.Trip, item.Illustration), "Ranged Trip", [InventorTrait, Trait.Attack, Trait.Basic, Trait.Trip, Trait.AttackDoesNotTargetAC], $"Trip an enemy within {item.WeaponProperties.RangeIncrement * 5} feet.", creatureTarget)
+                                    .WithActionCost(1)
+                                    .WithItem(item)
+                                    .WithActiveRollSpecification(new(TaggedChecks.SkillCheck(Skill.Athletics).WithExtraBonus((_, _, _) => new(-2, BonusType.Circumstance, "ranged trip", false)).WithExtraBonus((action, _, _) => new(item.WeaponProperties.ItemBonus, BonusType.Item, $"{item.Name}", true)), TaggedChecks.DefenseDC(Defense.Reflex)))
+                                    .WithSoundEffect(SfxName.Trip)
+                                    .WithProjectileCone(new(1, ProjectileKind.Arrow, IllustrationName.ArrowProjectile))
+                                    .WithEffectOnEachTarget(async (action, user, target, result) =>
+                                    {
+                                        if (action.Item == null)
+                                        {
+                                            return;
+                                        }
+
+                                        DiceFormula? basicDamage = (result == CheckResult.CriticalSuccess) ? DiceFormula.FromText("1d6", "Falling damage") : null;
+
+                                        foreach (QEffect qEffect in user.QEffects)
+                                        {
+                                            if (qEffect.ModifyTripFallingDamage != null)
+                                            {
+                                                basicDamage = await qEffect.ModifyTripFallingDamage(qEffect, action, target, result, basicDamage);
+                                            }
+                                        }
+
+                                        if (result >= CheckResult.Success)
+                                        {
+                                            await target.FallProne();
+                                        }
+
+                                        if (basicDamage != null)
+                                        {
+                                            await CommonSpellEffects.DealDirectSplashDamage(action, basicDamage, target, DamageKind.Bludgeoning);
+                                        }
+
+                                        if (action.Item.HasTrait(Trait.Thrown) || action.Item.HasTrait(Trait.ThrownOnly) || !action.Item.HasTrait(Trait.Ranged))
+                                        {
+                                            user.Battle.Log($"{user.Name}'s {action.Item} drops at {target.Name}'s feet.");
+                                            user.DropItem(item);
+
+                                            user.Occupies.DroppedItems.Remove(item);
+                                            target.Occupies.DroppedItems.Add(item);
+                                        }
+                                    });
+                            };
+
+                            if (primaryWeapon.HasTrait(Trait.Thrown) || primaryWeapon.HasTrait(Trait.Thrown10Feet) || primaryWeapon.HasTrait(Trait.Thrown20Feet)
+                                || primaryWeapon.HasTrait(Trait.Thrown30Feet) || primaryWeapon.HasTrait(Trait.Thrown40Feet) || primaryWeapon.HasTrait(Trait.Thrown50Feet)
+                                || primaryWeapon.HasTrait(Trait.Thrown60Feet) || primaryWeapon.HasTrait(Trait.ThrownOnly))
+                            {
+                                primaryWeapon.OnExitFromHand = (item) =>
+                                {
+                                    if (!qEffect.Owner.QEffects.All((eff) => eff.Name != $"Tethered({item.Tag})"))
+                                    {
+                                        return item;
+                                    }
+
+                                    qEffect.Owner.AddQEffect(new()
+                                    {
+                                        Name = $"Tethered({item.Tag})",
+                                        ProvideMainAction = (effect) =>
+                                        {
+                                            if (effect.Owner != inventor)
+                                            {
+                                                return null;
+                                            }
+
+                                            return (ActionPossibility)new CombatAction(effect.Owner, new SideBySideIllustration(IllustrationName.Grapple, item.Illustration), $"Retrieve {item.Name}", [InventorTrait, Trait.Basic, Trait.Manipulate], $"Pull your {item.Name} back into your hands.", Target.Self().WithAdditionalRestriction((user) => !user.HasFreeHand ? "You must have a free hand." : (!user.Battle.Map.AllTiles.Any((til) => til.DroppedItems.Contains(item)) ? $"Your {item.Name} is not on the ground." : null)))
+                                                .WithActionCost(1)
+                                                .WithSoundEffect(SfxName.PickUpLight)
+                                                .WithEffectOnSelf(async (action, user) =>
+                                                {
+                                                    var tile = user.Battle.Map.AllTiles.FirstOrDefault((til) => til.DroppedItems.Contains(item));
+
+                                                    if (tile == null)
+                                                    {
+                                                        user.Actions.RevertExpendingOfResources(action.ActuallySpentActions, action);
+
+                                                        return;
+                                                    }
+
+                                                    tile.DroppedItems.Remove(item);
+                                                    user.AddHeldItem(item);
+
+                                                    user.RemoveAllQEffects((eff) => eff.Name == $"Tethered({item.Tag})");
+                                                });
+
+                                        }
+                                    });
+
+                                    return item;
+                                };
+
+                                primaryWeapon.StateCheckWhenWielded = (creature, item) =>
+                                {
+                                    creature.RemoveAllQEffects((eff) => eff.Name == $"Tethered({item.Tag})");
+                                };
+                            }
+                        }
+                    });
+                });
 
             yield return new Feat(speedBoostersFeat, "You have boosters in your armor that increase your Speed.", "You gain a +5-foot status bonus to your Speed, which increases to a +10-foot status bonus when under the effects of Overdrive.", new() { modificationTrait, initialModificationTrait, armorTrait }, null).WithOnCreature(delegate (Creature creature)
             {
@@ -943,9 +1159,9 @@ namespace Inventor
                 };
             }).WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(wonderGearsFeat), "You must have the Wonder Gears modification.");
 
-            yield return new Feat(omnirangeStabilizersFeat, "You've modified your innovation to be dangerous and effective at any range.", "The ranged weapon in your left hand loses the volley trait and its range increment increases by 50 feet.", new() { modificationTrait, breakthroughModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
+            yield return new Feat(omnirangeStabilizersFeat, "You've modified your innovation to be dangerous and effective at any range.", "The ranged weapon in your left hand at the start of combat loses the volley trait and its range increment increases by 50 feet.", new() { modificationTrait, breakthroughModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
             {
-                creature.AddQEffect(new("Omnirange Stabilizers", "The ranged weapon in your left hand loses the volley trait and its range increment increases by 50 feet.")
+                creature.AddQEffect(new("Omnirange Stabilizers", "The ranged weapon in your left hand at the start of combat loses the volley trait and its range increment increases by 50 feet.")
                 {
                     StartOfCombat = async delegate (QEffect effect)
                     {
@@ -3231,7 +3447,7 @@ namespace Inventor
                     });
                 });
 
-            var armorArchetypeFeat = new Feat(armorInnovationArchetypeFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "You become trained in all armor.", [], null)
+            var armorArchetypeFeat = new Feat(armorInnovationArchetypeFeatName, "Your innovation is a cutting-edge suit of medium armor with a variety of attached gizmos and devices.", "You become trained in all armor.", [Trait.Homebrew], null)
                     .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
                     {
                         sheet.SetProficiency(Trait.LightArmor, Proficiency.Trained);
@@ -3249,7 +3465,7 @@ namespace Inventor
 
             yield return constructArchetypeFeat;
 
-            var weaponArchetypeFeat = new Feat(weaponInnovationArchetypeFeatName, "Your innovation is an impossible-looking weapon augmented by numerous unusual mechanisms.", "You become trained in simple and martial weapons.", [], null)
+            var weaponArchetypeFeat = new Feat(weaponInnovationArchetypeFeatName, "Your innovation is an impossible-looking weapon augmented by numerous unusual mechanisms.", "You become trained in simple and martial weapons.", [Trait.Homebrew], null)
                     .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
                     {
                         sheet.SetProficiency(Trait.Simple, Proficiency.Trained);
@@ -3290,7 +3506,7 @@ namespace Inventor
 
                             var user = explodeQEffect.Owner;
 
-                            var variableCore = user.QEffects.Where((effect) => effect.Id == VariableCoreEffectID).FirstOrDefault();
+                            var variableCore = user.QEffects.FirstOrDefault((effect) => effect.Id == VariableCoreEffectID);
                             var damageKind = DamageKind.Fire;
 
                             if (variableCore != null && variableCore.Tag != null)
