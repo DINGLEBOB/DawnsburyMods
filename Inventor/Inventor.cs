@@ -697,12 +697,14 @@ namespace Inventor
                     {
                         var user = effect.Owner;
 
-                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                        var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Melee))
                         {
                             return;
                         }
 
-                        user.PrimaryWeapon.Traits.AddRange([Trait.Disarm, Trait.VersatileP]);
+                        primaryWeapon.Traits.AddRange([Trait.Disarm, Trait.VersatileP]);
                     }
                 });
             });
@@ -721,12 +723,14 @@ namespace Inventor
                     {
                         var user = effect.Owner;
 
-                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                        var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Melee))
                         {
                             return;
                         }
 
-                        user.PrimaryWeapon.Traits.AddRange([Trait.Shove, Trait.VersatileB]);
+                        primaryWeapon.Traits.AddRange([Trait.Shove, Trait.VersatileB]);
                     }
                 });
             });
@@ -779,12 +783,14 @@ namespace Inventor
                     {
                         var user = effect.Owner;
 
-                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                        var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Melee))
                         {
                             return;
                         }
 
-                        user.PrimaryWeapon.Traits.AddRange([Trait.Trip, Trait.VersatileS]);
+                        primaryWeapon.Traits.AddRange([Trait.Trip, Trait.VersatileS]);
                     }
                 });
             });
@@ -996,12 +1002,14 @@ namespace Inventor
                     {
                         var user = effect.Owner;
 
-                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                        var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Melee))
                         {
                             return;
                         }
 
-                        user.PrimaryWeapon.Traits.AddRange([Trait.Sweep, Trait.VersatileS]);
+                        primaryWeapon.Traits.AddRange([Trait.Sweep, Trait.VersatileS]);
                     }
                 });
             });
@@ -1104,12 +1112,14 @@ namespace Inventor
                     {
                         var user = effect.Owner;
 
-                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                        var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Melee))
                         {
                             return;
                         }
 
-                        user.PrimaryWeapon.Traits.AddRange([Trait.Backstabber, Trait.VersatileP]);
+                        primaryWeapon.Traits.AddRange([Trait.Backstabber, Trait.VersatileP]);
                     }
                 });
             });
@@ -1163,20 +1173,22 @@ namespace Inventor
             {
                 creature.AddQEffect(new("Omnirange Stabilizers", "The ranged weapon in your left hand at the start of combat loses the volley trait and its range increment increases by 50 feet.")
                 {
-                    StartOfCombat = async delegate (QEffect effect)
+                    StartOfCombat = async (QEffect effect) =>
                     {
                         var user = effect.Owner;
                         var primaryWeapon = GetRealPrimaryWeapon(user);
 
-                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Ranged))
+                        if (primaryWeapon == null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Ranged))
                         {
                             return;
                         }
 
-                        user.PrimaryWeapon.Traits.Remove(Trait.Volley20Feet);
-                        user.PrimaryWeapon.Traits.Remove(Trait.Volley30Feet);
-                        user.PrimaryWeapon.Traits.Remove(Trait.Volley50Feet);
+                        primaryWeapon.Traits.Remove(Trait.Volley20Feet);
+                        primaryWeapon.Traits.Remove(Trait.Volley30Feet);
+                        primaryWeapon.Traits.Remove(Trait.Volley50Feet);
+
                         primaryWeapon.WeaponProperties = primaryWeapon.WeaponProperties!.WithRangeIncrement(primaryWeapon.WeaponProperties.RangeIncrement + 10);
+                        primaryWeapon.WeaponProperties.VolleyRange = 0;
                     }
                 });
             });
@@ -1250,12 +1262,14 @@ namespace Inventor
                         {
                             var user = effect.Owner;
 
-                            if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed))
+                            var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                            if (primaryWeapon == null || primaryWeapon.HasTrait(Trait.Unarmed))
                             {
                                 return;
                             }
 
-                            user.PrimaryWeapon.Traits.AddRange([Trait.Backswing, Trait.Forceful]);
+                            primaryWeapon.Traits.AddRange([Trait.Backswing, Trait.Forceful]);
                         }
                     });
                 });
@@ -1298,25 +1312,27 @@ namespace Inventor
                         {
                             var user = effect.Owner;
 
-                            if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed))
+                            var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                            if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed))
                             {
                                 return;
                             }
 
-                            if (user.PrimaryWeapon.HasTrait(Trait.DeadlyD10) || user.PrimaryWeapon.HasTrait(Trait.DeadlyD8))
+                            if (primaryWeapon.HasTrait(Trait.DeadlyD10) || primaryWeapon.HasTrait(Trait.DeadlyD8))
                             {
-                                user.PrimaryWeapon.Traits.Remove(Trait.DeadlyD10);
-                                user.PrimaryWeapon.Traits.Remove(Trait.DeadlyD8);
-                                user.PrimaryWeapon.Traits.Add(Trait.DeadlyD12);
+                                primaryWeapon.Traits.Remove(Trait.DeadlyD10);
+                                primaryWeapon.Traits.Remove(Trait.DeadlyD8);
+                                primaryWeapon.Traits.Add(Trait.DeadlyD12);
                             }
-                            else if (user.PrimaryWeapon.HasTrait(Trait.DeadlyD6))
+                            else if (primaryWeapon.HasTrait(Trait.DeadlyD6))
                             {
-                                user.PrimaryWeapon.Traits.Remove(Trait.DeadlyD6);
-                                user.PrimaryWeapon.Traits.Add(Trait.DeadlyD10);
+                                primaryWeapon.Traits.Remove(Trait.DeadlyD6);
+                                primaryWeapon.Traits.Add(Trait.DeadlyD10);
                             }
-                            else if (!user.PrimaryWeapon.HasTrait(Trait.DeadlyD12))
+                            else if (!primaryWeapon.HasTrait(Trait.DeadlyD12))
                             {
-                                user.PrimaryWeapon.Traits.Add(Trait.DeadlyD8);
+                                primaryWeapon.Traits.Add(Trait.DeadlyD8);
                             }
                         }
                     });
@@ -1345,14 +1361,16 @@ namespace Inventor
                         {
                             var user = effect.Owner;
 
-                            if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || user.PrimaryWeapon.WeaponProperties is null)
+                            var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                            if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || primaryWeapon.WeaponProperties is null)
                             {
                                 return;
                             }
 
-                            if (user.PrimaryWeapon.WeaponProperties.DamageDieSize <= 10)
+                            if (primaryWeapon.WeaponProperties.DamageDieSize <= 10)
                             {
-                                user.PrimaryWeapon.WeaponProperties.DamageDieSize += 2;
+                                primaryWeapon.WeaponProperties.DamageDieSize += 2;
                             }
                         }
                     });
@@ -1366,18 +1384,20 @@ namespace Inventor
                     {
                         var user = effect.Owner;
 
-                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed) || !user.PrimaryWeapon.HasTrait(Trait.Melee))
+                        var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed) || !primaryWeapon.HasTrait(Trait.Melee))
                         {
                             return;
                         }
 
-                        if (user.PrimaryWeapon.HasTrait(Trait.Reach))
+                        if (primaryWeapon.HasTrait(Trait.Reach))
                         {
-                            user.PrimaryWeapon.WeaponProperties!.OverrideReach = 3;
+                            primaryWeapon.WeaponProperties!.OverrideReach = 3;
                         }
                         else
                         {
-                            user.PrimaryWeapon.Traits.AddRange([Trait.Reach]);
+                            primaryWeapon.Traits.AddRange([Trait.Reach]);
                         }
                     }
                 });
@@ -1438,12 +1458,14 @@ namespace Inventor
                     {
                         var user = effect.Owner;
 
-                        if (user.PrimaryWeapon is null || user.PrimaryWeapon.HasTrait(Trait.Unarmed))
+                        var primaryWeapon = GetRealPrimaryWeapon(user);
+
+                        if (primaryWeapon is null || primaryWeapon.HasTrait(Trait.Unarmed))
                         {
                             return;
                         }
 
-                        user.PrimaryWeapon.Traits.AddRange([Trait.Agile]);
+                        primaryWeapon.Traits.AddRange([Trait.Agile]);
                     }
                 });
             });
@@ -1892,7 +1914,7 @@ namespace Inventor
             {
                 creature.AddQEffect(new("Modified Shield", "Shields you hold at the start of combat have +2 hardness and the versatile slashing trait. The additional hardness increases by 2 at level 7 and every 4 levels afterward.")
                 {
-                    StartOfCombat = async delegate (QEffect effect)
+                    StartOfCombat = async (QEffect effect) =>
                     {
                         var user = effect.Owner;
 
@@ -1902,6 +1924,15 @@ namespace Inventor
                         foreach (var item in user.HeldItems)
                         {
                             if (item.HasTrait(Trait.Shield))
+                            {
+                                item.Traits.Add(Trait.VersatileS);
+                                item.Hardness += hardnessBonus;
+                            }
+                        }
+
+                        foreach (var item in user.CarriedItems)
+                        {
+                            if (item.HasTrait(Trait.Shield) && item.BaseHumanName.ToLower() == "buckler")
                             {
                                 item.Traits.Add(Trait.VersatileS);
                                 item.Hardness += hardnessBonus;
@@ -2118,9 +2149,22 @@ namespace Inventor
             {
                 creature.AddQEffect(new()
                 {
-                    ProvideMainAction = delegate (QEffect flyingShieldQEffect)
+                    StartOfCombat = async (QEffect qEffect) =>
+                    {
+                        foreach (var item in qEffect.Owner.CarriedItems)
+                        {
+                            if (item.HasTrait(Trait.Shield) && item.BaseHumanName.ToLower() == "buckler")
+                            {
+                                qEffect.Owner.Overhead($"{qEffect.Owner.Name}'s buckler can't fly because it is attached to their arm.", Color.Red, $"{qEffect.Owner.Name}'s buckler can't fly because it is attached to their arm.");
+
+                                return;
+                            }
+                        }
+                    },
+                    ProvideMainAction = (QEffect flyingShieldQEffect) =>
                     {
                         var user = flyingShieldQEffect.Owner;
+
                         if (!user.CarriedItems.All((Item item) => !item.HasTrait(Trait.Shield)))
                         {
                             return null;
@@ -2129,7 +2173,7 @@ namespace Inventor
                         return (ActionPossibility)new CombatAction(user, new SideBySideIllustration(IllustrationName.Bird256, IllustrationName.SteelShield), "Flying Shield", [InventorTrait], "You've outfitted your shield with propellers or rockets, allowing it to fly around the battlefield.", Target.RangedFriend(6).WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => user.HeldItems.All((item) => !item.HasTrait(Trait.Shield)) ? Usability.CommonReasons.NotUsableForComplexReason : Usability.Usable)) { ShortDescription = "Your shield flies out of your hand to give an ally within 30 feet a +2 circumstance bonus to AC until your next turn." }
                         .WithActionCost(1)
                         .WithSoundEffect(Dawnsbury.Audio.SfxName.AerialBoomerang)
-                        .WithEffectOnEachTarget(async delegate (CombatAction flyingShield, Creature user, Creature target, CheckResult result)
+                        .WithEffectOnEachTarget(async (CombatAction flyingShield, Creature user, Creature target, CheckResult result) =>
                         {
                             target.AddQEffect(new QEffect()
                             {
@@ -2959,7 +3003,7 @@ namespace Inventor
                             return ((ActionPossibility)new CombatAction(effect.Owner, IllustrationName.LevelUp, "Helpful Tinkering", [InventorTrait, Trait.Manipulate], $"Choose an ally in your reach and one of their weapons. Attempt a Crafting check against a high DC for your level.\n\n{S.FourDegreesOfSuccess(null, "For 1 minute, the chosen ally’s Strikes with the chosen weapon gain the same offensive boost your innovation has.", null, "Your ally takes damage of the type and amount that your offensive boost normally deals on a successful Strike.")}", Target.AdjacentFriend()) { ShortDescription = $"Make a crafting check to add your offensive boost damage to an ally." }
                             .WithActionCost(1)
                             .WithSoundEffect(SfxName.MagicWeapon)
-                            .WithActiveRollSpecification(new ActiveRollSpecification(TaggedChecks.SkillCheck(Skill.Crafting), Checks.FlatDC(GetLevelDC(effect.Owner.Level))))
+                            .WithActiveRollSpecification(new ActiveRollSpecification(TaggedChecks.SkillCheck(Skill.Crafting), Checks.FlatDC(GetLevelDC(effect.Owner.Level) + 2)))
                             .WithEffectOnEachTarget(async (action, user, target, result) =>
                             {
                                 var offensiveBoostEffect = user.FindQEffect(OffensiveBoostID);
