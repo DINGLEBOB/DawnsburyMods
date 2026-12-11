@@ -16,12 +16,14 @@ using Dawnsbury.Core.CombatActions;
 using Dawnsbury.Core.Coroutines.Options;
 using Dawnsbury.Core.Coroutines.Requests;
 using Dawnsbury.Core.Creatures;
+using Dawnsbury.Core.Creatures.Parts;
 using Dawnsbury.Core.Intelligence;
 using Dawnsbury.Core.Mechanics;
 using Dawnsbury.Core.Mechanics.Core;
 using Dawnsbury.Core.Mechanics.Damage;
 using Dawnsbury.Core.Mechanics.Enumerations;
 using Dawnsbury.Core.Mechanics.Rules;
+using Dawnsbury.Core.Mechanics.Squeezing;
 using Dawnsbury.Core.Mechanics.Targeting;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
@@ -29,8 +31,8 @@ using Dawnsbury.Core.Possibilities;
 using Dawnsbury.Core.Roller;
 using Dawnsbury.Core.Tiles;
 using Dawnsbury.Display.Illustrations;
+using Dawnsbury.Display.Text;
 using Dawnsbury.Modding;
-using Dawnsbury.ThirdParty.SteamApi;
 using Microsoft.Xna.Framework;
 
 namespace Shifter
@@ -78,17 +80,22 @@ namespace Shifter
             var additionalFormFeat = ModManager.RegisterFeatName("ShifterAdditionalForm", "Additional Form");
             var animalFriendshipFeat = ModManager.RegisterFeatName("AnimalFriendship", "Animal Friendship");
             var animalRetributionFeat = ModManager.RegisterFeatName("ShifterAnimalRetribution", "Animal Retribution");
+            var beastSensesFeat = ModManager.RegisterFeatName("ShifterBeastSenses", "Beast Senses");
             var birdFormFeat = ModManager.RegisterFeatName("ShifterBirdForm", "Bird Form");
             var bloodFrenzyFeat = ModManager.RegisterFeatName("ShifterBloodFrenzy", "Blood Frenzy");
             var callAnimalFeat = ModManager.RegisterFeatName("ShifterCallAnimal", "Call Animal");
             var crushingGrabFeat = ModManager.RegisterFeatName("ShifterCrushingGrab", "Crushing Grab");
+            var enlargeFeat = ModManager.RegisterFeatName("ShifterEnlarge", "Enlarge");
             var ferocityFeat = ModManager.RegisterFeatName("ShifterFerocity", "Ferocity");
             var instictiveShiftFeat = ModManager.RegisterFeatName("InstictiveShift", "Instictive Shift");
             var knitFleshFeat = ModManager.RegisterFeatName("ShifterKnitFlesh", "Knit Flesh");
             var knockdownFeat = ModManager.RegisterFeatName("ShifterKnockdown", "Knockdown");
+            var medusaFormFeat = ModManager.RegisterFeatName("ShifterMedusaForm", "Medusa Form");
+            var perfumedShiftFeat = ModManager.RegisterFeatName("ShifterPerfumedShift", "Perfumed Shift");
             var quickShiftFeat = ModManager.RegisterFeatName("ShifterQuickShift", "Quick Shift");
             var resilientShiftFeat = ModManager.RegisterFeatName("ShifterResilientShift", "Resilient Shift");
             var scorpionFormFeat = ModManager.RegisterFeatName("ShifterScorpionForm", "Scorpion Form");
+            var shifterTerrifyingHowlFeat = ModManager.RegisterFeatName("ShifterTerrifyingHowl", "Terrifying Howl");
             var smokeyShiftFeat = ModManager.RegisterFeatName("ShifterSmokeyShift", "Smokey Shift");
             var selectPreyFeat = ModManager.RegisterFeatName("ShifterSelectPrey", "Select Prey");
             var suddenChargeFeat = ModManager.RegisterFeatName("ShifterSuddenCharge", "Sudden Charge");
@@ -114,9 +121,20 @@ namespace Shifter
                 "{b}Level 4:{/b} Shifter feat\n" +
                 "{b}Level 5:{/b} Ability boosts, ancestry feat, bestial insticts 2d6, expert strikes, natural specialization {i}(You gain the {tooltip:criteffect}critical specialization effects{/} of unarmed attacks.){/i}, skill increase\n" +
                 "{b}Level 6:{/b} Shifter feat\n" +
-                "{b}Level 7:{/b} Expert shifter {i}(Your shifter class DC increases to expert, and you gain an additional form. The additional form can be either a starting form or a form feat of your level or lower.){/i}, general feat, skill increase, weapon specialization {i}(You deal 2 additional damage with weapons and unarmed attacks in which you are an expert; this damage increases to 3 if you're a master, and to 4 if you're legendary){/i}, physical malleability {i}(Your proficiency rank for Fortitude saves increases to master. When you roll a success on a Fortitude save, you get a critical success instead.){/i}\n" +
+				"{b}Level 7:{/b} Additional form{i}(You gain an additional form. The additional form can be either a starting form or a form feat of your level or lower.){/i}, expert shifter {i}(Your shifter class DC increases to expert){/i}, general feat, skill increase, weapon specialization {i}(You deal 2 additional damage with weapons and unarmed attacks in which you are an expert; this damage increases to 3 if you're a master, and to 4 if you're legendary){/i}, physical malleability {i}(Your proficiency rank for Fortitude saves increases to master. When you roll a success on a Fortitude save, you get a critical success instead.){/i}\n" +
                 "{b}Level 8:{/b} Shifter feat\n" +
-                "{b}Level 9:{/b} Ancestry feat, animal reflex {i}(You become an expert in Reflex){/i}, increased influence {i}(Your animal influence grants an additional effect when you Shift){/i}, skill increase";
+                "{b}Level 9:{/b} Ancestry feat, animal reflex {i}(You become an expert in Reflex){/i}, increased influence {i}(Your animal influence grants an additional effect when you Shift){/i}, skill increase\n" +
+				"{b}Level 10:{/b} Shifter feat\n" +
+				"{b}Level 11:{/b} General feat, mental Adaptability {i}(Your proficiency rank for Will saves increases to master. When you roll a success on a Will save, you get a critical success instead.){/i}, skill increase\n" +
+				"{b}Level 12:{/b} Shifter feat\n" +
+				"{b}Level 13:{/b} Additional form {i}(You gain an additional form. The additional form can be either a starting form or a form feat of your level or lower.){/i}, ancestry feat, rugged hide {i}(You become an master in unarmed defense){/i}, skill increase\n" +
+				"{b}Level 14:{/b} Shifter feat\n" +
+				"{b}Level 15:{/b} Ability boosts, greater Physical Maleability {i}(Your proficiency rank for Fortitude saves increases to legendary. When you roll a critical failure on a Fortitude save, you get a failure instead. When you roll a failure on a Fortitude save against an effect that deals damage, you halve the damage you take.){/i}, master shifter {i}(Your shifter class DC increases to master){/i}, skill increase\n" +
+				"{b}Level 16:{/b} Shifter feat\n" +
+				"{b}Level 17:{/b} Feral alertness {i}(You become a master in Perception){/i}, general feat, skill increase\n" +
+				"{b}Level 18:{/b} Shifter feat\n" +
+				"{b}Level 19:{/b} Additional form {i}(You gain an additional form. The additional form can be either a starting form or a form feat of your level or lower.){/i}, legendary shifter {i}(Your shifter class DC increases to legendary){/i}, ancestry feat, legendary hide {i}(You become a legendary in unarmed defense){/i}, skill increase\n" +
+				"{b}Level 20:{/b} Ability boosts, shifter feat";
 
             #endregion
 
@@ -278,13 +296,43 @@ namespace Shifter
                     values.SetProficiency(Trait.Fortitude, Proficiency.Master);
                     values.SetProficiency(ShifterTrait, Proficiency.Expert);
 
-                    sheet.AddSelectionOption(new SingleFeatSelectionOption("ShifterForm2", "Additional form", 7, (Feat ft) => ft.HasTrait(FormTrait) && !ft.HasTrait(Trait.Dragon)));
+					values.AddSelectionOption(new SingleFeatSelectionOption("ShifterForm2", "Additional form", 7, (Feat ft) => ft.HasTrait(FormTrait) && !ft.HasTrait(Trait.Dragon)));
                 });
                 sheet.AddAtLevel(9, (CalculatedCharacterSheetValues values) =>
                 {
                     values.SetProficiency(Trait.Reflex, Proficiency.Expert);
                 });
-            }).WithOnCreature((Creature creature) =>
+				sheet.AddAtLevel(13, (CalculatedCharacterSheetValues values) =>
+				{
+					values.SetProficiency(Trait.Will, Proficiency.Master);
+				});
+				sheet.AddAtLevel(13, (CalculatedCharacterSheetValues values) =>
+				{
+					values.SetProficiency(Trait.Unarmed, Proficiency.Master);
+					values.SetProficiency(Trait.UnarmoredDefense, Proficiency.Expert);
+
+					values.AddSelectionOption(new SingleFeatSelectionOption("ShifterForm3", "Additional form", 13, (Feat ft) => ft.HasTrait(FormTrait) && !ft.HasTrait(Trait.Dragon)));
+				});
+				sheet.AddAtLevel(15, (CalculatedCharacterSheetValues values) =>
+				{
+					values.SetProficiency(Trait.Fortitude, Proficiency.Legendary);
+					values.SetProficiency(ShifterTrait, Proficiency.Master);
+
+					values.Tags["GREATER_JUGGERNAUT"] = true;
+				});
+				sheet.AddAtLevel(17, (CalculatedCharacterSheetValues values) =>
+				{
+					values.SetProficiency(Trait.Perception, Proficiency.Master);
+				});
+				sheet.AddAtLevel(19, (CalculatedCharacterSheetValues values) =>
+				{
+					values.SetProficiency(Trait.UnarmoredDefense, Proficiency.Master);
+
+					values.SetProficiency(ShifterTrait, Proficiency.Legendary);
+
+					values.AddSelectionOption(new SingleFeatSelectionOption("ShifterForm4", "Additional form", 19, (Feat ft) => ft.HasTrait(FormTrait) && !ft.HasTrait(Trait.Dragon)));
+				});
+			}).WithOnCreature((Creature creature) =>
             {
                 if (creature.UnarmedStrike.Name == "fist")
                 {
@@ -295,7 +343,7 @@ namespace Shifter
                     creature.WithAdditionalUnarmedStrike(new Item(IllustrationName.Fist, "fist", Trait.Unarmed, Trait.Agile, Trait.Finesse, Trait.VersatileS).WithWeaponProperties(new WeaponProperties("1d4", DamageKind.Bludgeoning)));
                 }
 
-                creature.AddQEffect(new("Bestial Instincts", "When you Shift, you briefly succumb to the insticts of your new form. Your unarmed attacks deal an additional " + (creature.Level >= 5 ? "2d6" : "1d6") + " damage until your next turn.")
+                creature.AddQEffect(new("Bestial Instincts", "When you Shift, you briefly succumb to the insticts of your new form. Your unarmed attacks deal an additional " + (creature.Level >= 17 ? "4d6" : (creature.Level >= 11 ? "3d6" : (creature.Level >= 5 ? "2d6" : "1d6"))) + " damage until your next turn.")
                 {
                     AfterYouTakeAction = async (QEffect effect, CombatAction action) =>
                     {
@@ -306,7 +354,7 @@ namespace Shifter
                         
                         var user = effect.Owner;
 
-                        user.AddQEffect(new QEffect("Bestial Insticts", "You deal an additional " + (user.Level >= 5 ? "2d6" : "1d6") + " damage with unarmed attacks.", ExpirationCondition.ExpiresAtEndOfSourcesTurn, user, IllustrationName.Rage)
+                        user.AddQEffect(new QEffect("Bestial Insticts", "You deal an additional " + (user.Level >= 17 ? "4d6" : (user.Level >= 11 ? "3d6" : (user.Level >= 5 ? "2d6" : "1d6"))) + " damage with unarmed attacks.", ExpirationCondition.ExpiresAtEndOfSourcesTurn, user, IllustrationName.Rage)
                         {
                             Id = bestialInstictsID,
                             AddExtraStrikeDamage = (CombatAction attack, Creature defender) =>
@@ -316,7 +364,7 @@ namespace Shifter
                                     return null;
                                 }
 
-                                var additionalDamage = DiceFormula.FromText(user.Level >= 5 ? "2d6" : "1d6", "Bestial Insticts");
+                                var additionalDamage = DiceFormula.FromText(user.Level >= 17 ? "4d6" : (user.Level >= 11 ? "3d6" : (user.Level >= 5 ? "2d6" : "1d6")), "Bestial Insticts");
 
                                 var list = attack.Item.DetermineDamageKinds();
                                 var damageType = defender.WeaknessAndResistance.WhatDamageKindIsBestAgainstMe(list);
@@ -351,7 +399,23 @@ namespace Shifter
                         Id = IncreasedInfluenceID
                     });
                 }
-            });
+
+				if (creature.Level >= 11)
+				{
+					creature.AddQEffect(new QEffect("Mental Adaptability", "When you roll a success on a Will save, you get a critical success instead.")
+					{
+						AdjustSavingThrowCheckResult = (QEffect _, Defense defense, CombatAction _, CheckResult checkResult) => (defense != Defense.Will || checkResult != CheckResult.Success) ? checkResult : CheckResult.CriticalSuccess
+					});
+				}
+
+				if (creature.Level >= 15)
+				{
+					creature.AddQEffect(new QEffect("Greater Physical Maleability", "When you roll a critical failure on a Fortitude save, you get a failure instead. When you roll a failure on a Fortitude save against an effect that deals damage, you halve the damage you take.")
+					{
+						//AdjustSavingThrowCheckResult = (QEffect _, Defense defense, CombatAction _, CheckResult checkResult) => (defense != Defense.Will || checkResult != CheckResult.Success) ? checkResult : CheckResult.CriticalSuccess
+					});
+				}
+			});
 
             #endregion
 
@@ -861,7 +925,7 @@ namespace Shifter
 
                         if (flag)
                         {
-                            you.Occupies.Overhead("ferocity!!", Color.Red, you?.ToString() + " resists dying through ferocity!");
+                            you.Overhead("ferocity!!", Color.Red, you?.ToString() + " resists dying through ferocity!");
                             int targetNumber = you.MaxHP - (qEffect.Owner.Level * 3 + qEffect.Owner.Abilities.Constitution);
                             you.IncreaseWounded();
                             qEffect.ExpiresAt = ExpirationCondition.Immediately;
@@ -1024,7 +1088,7 @@ namespace Shifter
                         "You alter your flesh to close wounds and heal damaged organs.",
                         $"You regain {(spellLevel - 1) * 8} Hit Points.",
                         Target.Self(), spellLevel, null)
-                    .WithSoundEffect(Dawnsbury.Audio.SfxName.MinorHealing)
+                    .WithSoundEffect(SfxName.MinorHealing)
                     .WithActionCost(1)
                     .WithEffectOnEachTarget(async (CombatAction spell, Creature self, Creature target, CheckResult result) =>
                     {
@@ -1056,7 +1120,7 @@ namespace Shifter
                               return;
                           }
 
-                          List<TileQEffect> effects = new List<TileQEffect>();
+                          var effects = new List<TileQEffect>();
 
                           var tile = effect.Owner.Occupies;
                           var currentTileEffect = new TileQEffect(effect.Owner.Occupies)
@@ -1070,7 +1134,7 @@ namespace Shifter
                           };
 
                           effects.Add(currentTileEffect);
-                          tile.QEffects.Add(currentTileEffect);
+						  tile.AddQEffect(currentTileEffect);
 
                           foreach (var edge in effect.Owner.Occupies.Neighbours)
                           {
@@ -1085,7 +1149,7 @@ namespace Shifter
                               };
 
                               effects.Add(item);
-                              edge.Tile.QEffects.Add(item);
+                              edge.Tile.AddQEffect(item);
                           }
 
                           effect.Owner.AddQEffect(new QEffect("Smokey Shift", "Your previous smoke cloud is still active. You can't Smokey Shift again until it dissipates.", ExpirationCondition.ExpiresAtStartOfSourcesTurn, effect.Owner, IllustrationName.ObscuringMist)
@@ -1235,7 +1299,7 @@ namespace Shifter
                             return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.Bird256, "Bird Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You Shift into bird form. While in bird form, you gain the following benefits:\n\n    1. You can make ranged wind buffet unarmed attacks that deal 1d6 bludgeoning damage, have the forceful and scatter 5 ft. traits, and have a range increment of 30 feet.\n\n    2. You gain a fly speed equal to your movement speed and have a +5-foot circumstance bonus to your speed.\n\n    3. You gain the Powerful Beat apex action.", Target.Self())
                             { ShortDescription = "You grow the wings of a bird." }
                                 .WithActionCost(1)
-                                .WithSoundEffect(Dawnsbury.Audio.SfxName.AuraExpansion)
+                                .WithSoundEffect(SfxName.AuraExpansion)
                                 .WithActionId(ShiftID)
                                 .WithEffectOnSelf(async (CombatAction unstable, Creature user) =>
                                 {
@@ -1329,11 +1393,11 @@ namespace Shifter
                                     }
                                     else
                                     {
-                                        await CommonSpellEffects.DealDirectDamage(new DamageEvent(action, target, CheckResult.CriticalSuccess, new KindedDamage[2]
-                                        {
+                                        await CommonSpellEffects.DealDirectDamage(new DamageEvent(action, target, CheckResult.CriticalSuccess,
+                                        [
                                             new KindedDamage(DiceFormula.FromText("1d6", "Falling damage"), DamageKind.Bludgeoning),
                                             new KindedDamage(DiceFormula.FromText(user.Abilities.Strength.ToString(), "Brutal Bully"), DamageKind.Bludgeoning)
-                                        }));
+                                        ]));
                                     }
                                 }
                                 else if (result == CheckResult.Success)
@@ -1366,7 +1430,7 @@ namespace Shifter
                             return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.VenomousSnake256, "Scorpion Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You Shift into scorpion form. While in scorpion form, you gain the following benefits:\n\n    1. You can make stinger unarmed attacks that deal 1 piercing damage plus 1d4 poison damage and have the reach trait.\n\n    2. You gain the Attack of Opportunity reaction.\n\n    3. You gain the Inject Venom apex action.", Target.Self())
                             { ShortDescription = "You grow a scorpion's stinger filled with venom." }
                                 .WithActionCost(1)
-                                .WithSoundEffect(Dawnsbury.Audio.SfxName.AuraExpansion)
+                                .WithSoundEffect(SfxName.AuraExpansion)
                                 .WithActionId(ShiftID)
                                 .WithEffectOnSelf(async (CombatAction unstable, Creature user) =>
                                 {
@@ -1486,7 +1550,7 @@ namespace Shifter
 
                             var user = effect.Owner;
 
-                            var enemiesInRange = user.Battle.AllCreatures.Where(cr => cr.DistanceTo(user) <= 1 && cr != user && !cr.FriendOf(user)).ToList<Creature>();
+                            var enemiesInRange = user.Battle.AllCreatures.Where(cr => cr.DistanceTo(user) <= 1 && cr != user && !cr.FriendOf(user)).ToList();
 
                             if (enemiesInRange.Count <= 0)
                             {
@@ -1502,7 +1566,7 @@ namespace Shifter
 
                             foreach (Creature target in enemiesInRange)
                             {
-                                CheckResult checkResult = CommonSpellEffects.RollSavingThrow(target, action, Defense.Reflex, user.ClassDC(ShifterTrait));
+                                CheckResult checkResult = await CommonSpellEffects.RollSavingThrowAsync(target, action, Defense.Reflex, user.ClassDC(ShifterTrait));
                                 await CommonSpellEffects.DealBasicDamage(action, user, target, checkResult, $"{user.Level / 4}d4", DamageKind.Slashing);
                             }
 
@@ -1511,11 +1575,219 @@ namespace Shifter
                     });
                 });
 
-            #endregion
+			#endregion
 
-            #region Archetype
-            
-            yield return ArchetypeFeats.CreateMulticlassDedication(ShifterTrait, "You've studied nature long enough to shape your body into plants and animals.", "You become trained in Nature and shifter class DC, you gain the Animal Claws feature, and you gain one form. You can't use Apex actions granted by forms.")
+			#region Level 10 Feats
+
+			yield return new TrueFeat(perfumedShiftFeat, 10, "You release a pleasent, flowery scent when you shift.", "When you Shift for the first time each turn, allies within 15 feet of you gain temporary hit points equal to half your level.", [ShifterTrait, Trait.ClassFeat])
+	            .WithOnCreature((Creature creature) =>
+	            {
+		            creature.AddQEffect(new("Perfumed Shift", $"When you Shift for the first time each turn, allies within 15 feet of you gain {creature.Level / 2} temporary hit points.")
+		            {
+			            AfterYouTakeAction = async (QEffect effect, CombatAction action) =>
+			            {
+				            if (action.ActionId != ShiftID || effect.UsedThisTurn)
+				            {
+					            return;
+				            }
+
+							var alliesInRange = effect.Owner.Battle.AllCreatures.Where((creature) => creature.FriendOf(effect.Owner) && creature.DistanceTo(effect.Owner) <= 15);
+
+							await CommonAnimations.CreateConeAnimation(effect.Owner.Battle, effect.Owner.Space.CenterVector, effect.Owner.Battle.Map.AllTiles.Where((tile) => tile.DistanceTo(effect.Owner.Occupies) <= 3).ToList(), 25, ProjectileKind.Cone, IllustrationName.BlessCircle);
+
+							foreach (var ally in alliesInRange)
+							{
+								if (ally.HP > 0)
+								{
+									ally.GainTemporaryHP(effect.Owner.Level / 2);
+								}
+							}
+
+							effect.UsedThisTurn = true;
+			            }
+		            });
+	            });
+
+			yield return new TrueFeat(shifterTerrifyingHowlFeat, 10, "You unleash a terrifying howl.", "Attempt Intimidation checks to Demoralize each enemy within 30 feet. Regardless of the results of your checks, each enemy is then temporarily immune to Terrifying Howl for the rest of the encounter.", [Trait.Auditory, ShifterTrait, Trait.ClassFeat])
+                .WithActionCost(1)
+                .WithPrerequisite(FeatName.IntimidatingGlare, "Intimidating Glare")
+                .WithEquivalent((sheet) => sheet.HasFeat(FeatName.TerrifyingHowl) ? true : false)
+                .WithPermanentQEffect(null, (QEffect qf) =>
+		        {
+			        qf.ProvideMainAction = (QEffect qEffect) => qf.Owner.HasEffect(QEffectId.Rage) ? new ActionPossibility(new CombatAction(qEffect.Owner, IllustrationName.DazzlingDisplay, "Terrifying Howl", [Trait.Auditory, Trait.Basic], "Attempt Intimidation checks to Demoralize each enemy within 30 feet. Regardless of the results of your checks, each enemy is then immune to Terrifying Howl for the rest of the encounter.", Target.EnemiesOnlyTargetedEmanation(6)).WithActionCost(1).WithActionId(ActionId.TerrifyingHowl).WithEffectOnChosenTargets(async delegate (CombatAction spell, Creature caster, ChosenTargets targets)
+			        {
+				        int uses = 0;
+				        foreach (Creature target in targets.ChosenCreatures)
+				        {
+					        CombatAction combatAction = CommonCombatActions.Demoralize(caster).WithActionCost(0);
+					        combatAction.Traits.Add(Trait.Rage);
+					        combatAction.ChosenTargets = ChosenTargets.CreateSingleTarget(target);
+					        if ((bool)combatAction.CanBeginToUse(caster) && combatAction.Target is CreatureTarget creatureTarget && (bool)creatureTarget.IsLegalTarget(caster, target) && !target.QEffects.Any((QEffect fct) => fct.Id == QEffectId.ImmunityToTargeting && (ActionId)fct.Tag == ActionId.TerrifyingHowl))
+					        {
+						        await combatAction.AllExecute();
+						        uses++;
+						        target.AddQEffect(QEffect.ImmunityToTargeting(ActionId.TerrifyingHowl));
+					        }
+				        }
+
+				        if (uses == 0)
+				        {
+					        spell.RevertRequested = true;
+					        caster.Overhead("no targets", Color.White, "You cannot use Terrifying Howl because you were unable to Demoralize anyone within 30 feet, or the enemies were immune to Terrifying Howl.");
+				        }
+			        })).WithPossibilityGroup("Abilities") : null;
+		        });
+
+			#endregion
+
+			#region Level 12 Feats
+
+			yield return new TrueFeat(beastSensesFeat, 12, "You have the scent of a hound and the eyes of a hawk.", "You can see invisible creatures.\n\nYou don't need to succeed at a flat check to target concealed creatures. You're not flat-footed to creatures that are hidden from you (unless you're flat-footed to them for reasons other than the hidden condition), and you need only a successful DC 5 flat check to target a hidden creature. In addition, you aren't flat-footed to hidden, undetected, or flanking creatures of your level or lower.", [ShifterTrait, Trait.ClassFeat], null)
+	            .WithIllustration(IllustrationName.SeeInvisibility)
+                .WithOnCreature((creature) =>
+	            {
+		            creature.AddQEffect(new()
+		            {
+			            Innate = true,
+			            Id = QEffectId.DenyAdvantage
+		            });
+
+		            creature.AddQEffect(new()
+		            {
+			            Innate = true,
+			            Id = QEffectId.BlindFight
+		            });
+
+		            creature.AddQEffect(new("Beast Senses", "You can see invisible creatures, You don't need to succeed at a flat check to target concealed creatures. You're not flat-footed to creatures that are hidden from you, and you need only a successful DC 5 flat check to target a hidden creature. You aren't flat-footed to hidden, undetected, or flanking creatures of your level or lower.")
+		            {
+			            Innate = true,
+			            Id = QEffectId.SeeInvisibility
+		            });
+	            });
+
+			yield return new TrueFeat(medusaFormFeat, 12, "Your hair turns into snakes and your sight turns enemies to stone.", "You can Shift into medusa form. While in medusa form, you gain the following benefits:\n\n    1. You can make hair bite unarmed attacks that deal 1d4 piercing damage plus 1 poison damage and have the agile, finesse, and deadly d6 traits.\n\n    2. When an enemy ends their turn adjacent to you, you can make a hair bite attack against them as a reaction.\n\n    3. You gain the Petrify apex action.", [ShifterTrait, FormTrait]) { }
+				.WithIllustration(IllustrationName.AnimalFormSnake)
+				.WithRulesBlockForCombatAction(Petrify)
+				.WithOnCreature((Creature featUser) =>
+				{
+					featUser.AddQEffect(new()
+					{
+						ProvideMainAction = (QEffect qEffect) =>
+						{
+							if (qEffect.Owner.QEffects.Any(effect => effect.Name == "Medusa Form"))
+							{
+								return null;
+							}
+
+							return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.AnimalFormSnake, "Medusa Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You can Shift into medusa form. While in medusa form, you gain the following benefits:\n\n    1. You can make hair bite unarmed attacks that deal 1d6 piercing damage plus 1 poison damage and have the agile, finesse, and deadly d6 traits.\n\n    2. When an enemy ends their turn adjacent to you, you can make a hair bite attack against them as a reaction.\n\n    3. You gain the Petrify apex action.", Target.Self())
+							{ ShortDescription = "Your hair turns into snakes and your sight turns enemies into stone." }
+								.WithActionCost(1)
+								.WithSoundEffect(SfxName.AuraExpansion)
+								.WithActionId(ShiftID)
+								.WithEffectOnSelf(async (CombatAction unstable, Creature user) =>
+								{
+									user.RemoveAllQEffects(effect => effect.Id == FormID);
+									
+									user.AddQEffect(new("Medusa Form", "When an enemy ends their turn adjacent to you, you can make a hair bite attack against them as a reaction.", ExpirationCondition.Never, user, IllustrationName.AnimalFormSnake)
+									{
+										Id = FormID,
+										AdditionalUnarmedStrike = new Item(IllustrationName.AnimalFormSnake, "hair bite", Trait.Unarmed, Trait.Spear, Trait.Agile, Trait.Finesse, Trait.DeadlyD6).WithWeaponProperties(new WeaponProperties("1d4", DamageKind.Piercing).WithAdditionalDamage("1", DamageKind.Poison)),
+										ProvideMainAction = (QEffect actionQEffect) =>
+										{
+											if (actionQEffect.Owner.QEffects.FirstOrDefault((effect) => effect.Name == "Shifter Dedication") != null)
+											{
+												return null;
+											}
+
+											return (ActionPossibility)Petrify(actionQEffect.Owner);
+										},
+                                        StateCheck = (qEffect) =>
+                                        {
+                                            foreach (var enemy in qEffect.Owner.Battle.AllCreatures)
+                                            {
+                                                if (!qEffect.Owner.EnemyOf(enemy) || !enemy.IsAdjacentTo(qEffect.Owner))
+                                                {
+													continue;
+                                                }
+
+                                                enemy.AddQEffect(new()
+                                                {
+                                                    Source = qEffect.Owner,
+                                                    ExpiresAt = ExpirationCondition.Ephemeral,
+                                                    EndOfYourTurnBeneficialEffect = async (effect, creature) =>
+                                                    {
+                                                        if (effect.Source == null)
+                                                        {
+                                                            return;
+                                                        }
+
+														var weapon = effect.Source.Weapons.FirstOrDefault((wea) => wea.Name.Contains("hair bite"));
+
+                                                        if (weapon == null)
+                                                        {
+                                                            return;
+                                                        }
+
+														var riposte = user.CreateStrike(weapon, 0);
+														riposte.WithActionCost(0);
+
+                                                        if (riposte.CanBeginToUse(user) && await effect.Source.AskToUseReaction($"{creature.Name} has ended its turn next to {effect.Source.Name}. Make a hair bite Strike?"))
+                                                        {
+                                                            await user.MakeStrike(creature, weapon, 0);
+                                                        }
+                                                    }
+                                                });
+											}
+                                        }
+									});
+								})).WithPossibilityGroup("Shift");
+						}
+					});
+				});
+
+			#endregion
+
+			#region Level 14 Feats
+
+			yield return new TrueFeat(enlargeFeat, 14, "You can modify your body to take on monstrous proportions.", "You become large and gain a reach of 10 feet. You can Dismiss this effect.", [ShifterTrait, Trait.ClassFeat, Trait.Polymorph, Trait.Concentrate])
+				.WithActionCost(1)
+                .WithIllustration(IllustrationName.Enlarge)
+				.WithOnCreature((creature) =>
+				{
+					creature.AddQEffect(new()
+					{
+						ProvideActionIntoPossibilitySection = (effect, possibilitySection) =>
+						{
+							if (possibilitySection.PossibilitySectionId != PossibilitySectionId.MainActions)
+							{
+								return null;
+							}
+
+							return (ActionPossibility)new CombatAction(effect.Owner, IllustrationName.Enlarge, "Enlarge", [ShifterTrait, Trait.Polymorph, Trait.Concentrate], "You become large and gain a reach of 10 feet. You can Dismiss this effect.", Target.Self().WithAdditionalRestriction((cre) => cre.HasTrait(Trait.Large) || cre.HasTrait(Trait.Huge) || cre.HasTrait(Trait.Gargantuan) ? "You must not be Large already." : null))
+							.WithActionCost(1)
+							.WithSoundEffect(SfxName.ExoskeletonExtrude)
+                            .WithEffectOnSelf(async (action, user) =>
+                            {
+                                var enlarge = await SizeChangeRules.EnlargeCreature(user, user, Size.Large, IllustrationName.Enlarge, "Enlarged (Shifter)", "You are Large.");
+                                
+                                if (enlarge != null)
+                                {
+                                    enlarge.Dispellable = new DispelInformation(action);
+                                    enlarge.ProvideActionIntoPossibilitySection = (QEffect effect, PossibilitySection section) => (section.PossibilitySectionId == PossibilitySectionId.OtherManeuvers) ? new ActionPossibility(new CombatAction(effect.Owner, new TintedIllustration(IllustrationName.Enlarge, Color.Gray), "Dismiss Enlarge", [Trait.Concentrate], "Return to your original size.", Target.Self()).WithEffectOnSelf(delegate
+                                    {
+                                        effect.ExpiresAt = ExpirationCondition.Immediately;
+                                    })) : null;
+								}
+							});
+						}
+					});
+				});
+
+			#endregion
+
+			#region Archetype
+
+			yield return ArchetypeFeats.CreateMulticlassDedication(ShifterTrait, "You've studied nature long enough to shape your body into plants and animals.", "You become trained in Nature and shifter class DC, you gain the Animal Claws feature, and you gain one form. You can't use Apex actions granted by forms.")
                 .WithDemandsAbility14(Ability.Strength)
                 .WithDemandsAbility14(Ability.Dexterity)
                 .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
@@ -1802,7 +2074,7 @@ namespace Shifter
                                     .WithEffectOnSelf(async (innerSelf) =>
                                     {
                                         innerSelf.RemoveAllQEffects((q) => q.Name == "Ink Shot" || q.Name == "Ink Shot (critical failure)");
-                                        innerSelf.Battle.CombatLog.Add(new(2, $"{innerSelf.Name} wipes it's eyes.", "Ink Shot", null));
+                                        innerSelf.Battle.Log($"{innerSelf.Name} wipes it's eyes.");
                                     }));
                         };
 
@@ -1830,7 +2102,7 @@ namespace Shifter
                                     .WithEffectOnSelf(async (innerSelf) =>
                                     {
                                         innerSelf.RemoveAllQEffects((q) => q.Name == "Ink Shot" || q.Name == "Ink Shot (critical failure)");
-                                        innerSelf.Battle.CombatLog.Add(new(2, $"{innerSelf.Name} wipes it's eyes.", "Ink Shot", null));
+                                        innerSelf.Battle.Log($"{innerSelf.Name} wipes it's eyes.");
                                     }));
                         };
 
@@ -1858,7 +2130,7 @@ namespace Shifter
                                     .WithEffectOnSelf(async (innerSelf) =>
                                     {
                                         innerSelf.RemoveAllQEffects((q) => q.Name == "Ink Shot" || q.Name == "Ink Shot (critical failure)");
-                                        innerSelf.Battle.CombatLog.Add(new(2, $"{innerSelf.Name} wipes it's eyes.", "Ink Shot", null));
+                                        innerSelf.Battle.Log($"{innerSelf.Name} wipes it's eyes.");
                                     }));
                         };
 
@@ -1999,7 +2271,31 @@ namespace Shifter
                 });
         }
 
-        private static CombatAction Pounce(Creature user)
+		private static CombatAction Petrify(Creature user)
+		{
+			return new CombatAction(user, IllustrationName.FleshToStone, "Petrify", [ShifterTrait, ApexTrait, Trait.Visual], $"You petrify the creatures in front of you. Each creature in a 15-foot cone must make a Fortitude save.{S.FourDegreesOfSuccess(null, null, "The target is slowed 1 for 1 round.", "The target is slowed 1 for the rest of the encounter.")}\n\n", new ConeAreaTarget(3, null))
+                .WithActionCost(2)
+				.WithSoundEffect(SfxName.DeathsCall)
+				.WithSavingThrow(new(Defense.Fortitude, character => user.ClassDC(ShifterTrait)))
+				.WithProjectileCone(VfxStyle.BasicProjectileCone(IllustrationName.FleshToStone))
+				.WithEffectOnEachTarget(async (CombatAction action, Creature user, Creature target, CheckResult result) =>
+				{
+                    if (result == CheckResult.Failure)
+                    {
+                        target.AddQEffect(QEffect.Slowed(1).WithExpirationAtEndOfOwnersNextTurn());
+                    }
+                    else if (result == CheckResult.CriticalFailure)
+                    {
+						target.AddQEffect(QEffect.Slowed(1));
+					}
+				})
+				.WithEffectOnSelf(user =>
+				{
+					user.RemoveAllQEffects(effect => effect.Id == FormID);
+				});
+		}
+
+		private static CombatAction Pounce(Creature user)
         {
             return new CombatAction(user, new SideBySideIllustration(IllustrationName.Jump, IllustrationName.DragonClaws), "Pounce", [ShifterTrait, ApexTrait], "You pounce like a cat. You Leap up to your speed then Strike. Your strike deals an additional 2d6 damage. On a success, the target is knocked prone.\n\nThe additional damage increases to 4d6 at 5th level, to 6d6 at 11th level, and to 8d6 at 17th level.", Target.Self()) { ShortDescription = "You pounce on an enemy." }
                 .WithActionCost(3)
