@@ -25,6 +25,7 @@ using Dawnsbury.Core.Mechanics.Enumerations;
 using Dawnsbury.Core.Mechanics.Rules;
 using Dawnsbury.Core.Mechanics.Squeezing;
 using Dawnsbury.Core.Mechanics.Targeting;
+using Dawnsbury.Core.Mechanics.Targeting.TargetingRequirements;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
 using Dawnsbury.Core.Mechanics.Zoning;
@@ -35,7 +36,6 @@ using Dawnsbury.Display.Illustrations;
 using Dawnsbury.Display.Text;
 using Dawnsbury.Modding;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 
 namespace Shifter
 {
@@ -61,7 +61,7 @@ namespace Shifter
         {
             ClassSelectionFeat.KeyAbilities[ShifterTrait] = [Ability.Dexterity, Ability.Strength];
 
-            var bestialInstictsID = ModManager.RegisterEnumMember<QEffectId>("BestialInstictsID");
+            var bestialInstinctsID = ModManager.RegisterEnumMember<QEffectId>("BestialInstinctsID");
             var shifterFeat = ModManager.RegisterFeatName("ShifterFeat", "Shifter");
 
             var influenceTrait = ModManager.RegisterTrait("InfluenceTrait", new("Influence", false));
@@ -89,7 +89,8 @@ namespace Shifter
             var crushingGrabFeat = ModManager.RegisterFeatName("ShifterCrushingGrab", "Crushing Grab");
             var enlargeFeat = ModManager.RegisterFeatName("ShifterEnlarge", "Enlarge");
             var ferocityFeat = ModManager.RegisterFeatName("ShifterFerocity", "Ferocity");
-            var instictiveShiftFeat = ModManager.RegisterFeatName("InstictiveShift", "Instictive Shift");
+            var graspingClawsFeat = ModManager.RegisterFeatName("ShifterGraspingClaws", "Grasping Claws");
+            var instinctiveShiftFeat = ModManager.RegisterFeatName("InstinctiveShift", "Instinctive Shift");
             var knitFleshFeat = ModManager.RegisterFeatName("ShifterKnitFlesh", "Knit Flesh");
             var knockdownFeat = ModManager.RegisterFeatName("ShifterKnockdown", "Knockdown");
             var medusaFormFeat = ModManager.RegisterFeatName("ShifterMedusaForm", "Medusa Form");
@@ -98,6 +99,7 @@ namespace Shifter
             var resilientShiftFeat = ModManager.RegisterFeatName("ShifterResilientShift", "Resilient Shift");
             var scorpionFormFeat = ModManager.RegisterFeatName("ShifterScorpionForm", "Scorpion Form");
             var selectPreyFeat = ModManager.RegisterFeatName("ShifterSelectPrey", "Select Prey");
+            var sharedShiftFeat = ModManager.RegisterFeatName("ShifterSharedShift", "Shared Shift");
             var shifterTerrifyingHowlFeat = ModManager.RegisterFeatName("ShifterTerrifyingHowl", "Terrifying Howl");
             var smokeyShiftFeat = ModManager.RegisterFeatName("ShifterSmokeyShift", "Smokey Shift");
             var spiderFormFeat = ModManager.RegisterFeatName("ShifterSpiderForm", "Spider Form");
@@ -107,7 +109,7 @@ namespace Shifter
             var violentShiftFeat = ModManager.RegisterFeatName("ShifterViolentShift", "Violent Shift");
 
             var apexFormsFeat = ModManager.RegisterFeatName("ShifterApexForms", "Apex Forms");
-            var basicInstictsFeat = ModManager.RegisterFeatName("ShifterBasicInstincts", "Basic Instincts");
+            var basicInstinctsFeat = ModManager.RegisterFeatName("ShifterBasicInstincts", "Basic Instincts");
             var shifterResiliencyFeat = ModManager.RegisterFeatName("ShifterShifterResiliency", "Shifter Resiliency");
 
             #region Class Description Strings
@@ -122,7 +124,7 @@ namespace Shifter
                 "{b}Level 2:{/b} Shifter feat\n" +
                 "{b}Level 3:{/b} General feat, skill increase, animal senses {i}(You become an expert in Perception and you gain the Incredible Initiative feat){/i}\n" +
                 "{b}Level 4:{/b} Shifter feat\n" +
-                "{b}Level 5:{/b} Ability boosts, ancestry feat, bestial insticts 2d6, expert strikes, natural specialization {i}(You gain the {tooltip:criteffect}critical specialization effects{/} of unarmed attacks.){/i}, skill increase\n" +
+                "{b}Level 5:{/b} Ability boosts, ancestry feat, bestial instincts 2d6, expert strikes, natural specialization {i}(You gain the {tooltip:criteffect}critical specialization effects{/} of unarmed attacks.){/i}, skill increase\n" +
                 "{b}Level 6:{/b} Shifter feat\n" +
 				"{b}Level 7:{/b} Additional form{i}(You gain an additional form. The additional form can be either a starting form or a form feat of your level or lower.){/i}, expert shifter {i}(Your shifter class DC increases to expert){/i}, general feat, skill increase, weapon specialization {i}(You deal 2 additional damage with weapons and unarmed attacks in which you are an expert; this damage increases to 3 if you're a master, and to 4 if you're legendary){/i}, physical malleability {i}(Your proficiency rank for Fortitude saves increases to master. When you roll a success on a Fortitude save, you get a critical success instead.){/i}\n" +
                 "{b}Level 8:{/b} Shifter feat\n" +
@@ -346,20 +348,20 @@ namespace Shifter
                     creature.WithAdditionalUnarmedStrike(new Item(IllustrationName.Fist, "fist", Trait.Unarmed, Trait.Agile, Trait.Finesse, Trait.VersatileS).WithWeaponProperties(new WeaponProperties("1d4", DamageKind.Bludgeoning)));
                 }
 
-                creature.AddQEffect(new("Bestial Instincts", "When you Shift, you briefly succumb to the insticts of your new form. Your unarmed attacks deal an additional " + (creature.Level >= 17 ? "4d6" : (creature.Level >= 11 ? "3d6" : (creature.Level >= 5 ? "2d6" : "1d6"))) + " damage until your next turn.")
+                creature.AddQEffect(new("Bestial Instincts", "When you Shift, you briefly succumb to the instincts of your new form. Your unarmed attacks deal an additional " + (creature.Level >= 17 ? "4d6" : (creature.Level >= 11 ? "3d6" : (creature.Level >= 5 ? "2d6" : "1d6"))) + " damage until your next turn.")
                 {
                     AfterYouTakeAction = async (QEffect effect, CombatAction action) =>
                     {
-                        if (action.ActionId != ShiftID || effect.Owner.HasEffect(bestialInstictsID))
+                        if (action.ActionId != ShiftID || effect.Owner.HasEffect(bestialInstinctsID))
                         {
                             return;
                         }
                         
                         var user = effect.Owner;
 
-                        user.AddQEffect(new QEffect("Bestial Insticts", "You deal an additional " + (user.Level >= 17 ? "4d6" : (user.Level >= 11 ? "3d6" : (user.Level >= 5 ? "2d6" : "1d6"))) + " damage with unarmed attacks.", ExpirationCondition.ExpiresAtEndOfSourcesTurn, user, IllustrationName.Rage)
+                        user.AddQEffect(new QEffect("Bestial Instincts", "You deal an additional " + (user.Level >= 17 ? "4d6" : (user.Level >= 11 ? "3d6" : (user.Level >= 5 ? "2d6" : "1d6"))) + " damage with unarmed attacks.", ExpirationCondition.ExpiresAtEndOfSourcesTurn, user, IllustrationName.Rage)
                         {
-                            Id = bestialInstictsID,
+                            Id = bestialInstinctsID,
                             AddExtraStrikeDamage = (CombatAction attack, Creature defender) =>
                             {
                                 if (attack.Item == null || !attack.Item.HasTrait(Trait.Unarmed))
@@ -367,7 +369,7 @@ namespace Shifter
                                     return null;
                                 }
 
-                                var additionalDamage = DiceFormula.FromText(user.Level >= 17 ? "4d6" : (user.Level >= 11 ? "3d6" : (user.Level >= 5 ? "2d6" : "1d6")), "Bestial Insticts");
+                                var additionalDamage = DiceFormula.FromText(user.Level >= 17 ? "4d6" : (user.Level >= 11 ? "3d6" : (user.Level >= 5 ? "2d6" : "1d6")), "Bestial Instincts");
 
                                 var list = attack.Item.DetermineDamageKinds();
                                 var damageType = defender.WeaknessAndResistance.WhatDamageKindIsBestAgainstMe(list);
@@ -1034,14 +1036,14 @@ namespace Shifter
                     });
                 });
 
-            yield return new TrueFeat(instictiveShiftFeat, 2, "Shifting is second nature to you.", "You are quickened during your first turn of combat. The additional action can only be used to Shift.", [ShifterTrait, Trait.ClassFeat])
+            yield return new TrueFeat(instinctiveShiftFeat, 2, "Shifting is second nature to you.", "You are quickened during your first turn of combat. The additional action can only be used to Shift.", [ShifterTrait, Trait.ClassFeat])
                 .WithOnCreature((sheet, creature) =>
                 {
-                    creature.AddQEffect(new QEffect("Instictive Shift", "You are quickened during your first turn of combat. The additional action can only be used to Shift.")
+                    creature.AddQEffect(new QEffect("Instinctive Shift", "You are quickened during your first turn of combat. The additional action can only be used to Shift.")
                     {
-                        StartOfCombat = async (QEffect instictiveShift) =>
+                        StartOfCombat = async (QEffect instinctiveShift) =>
                         {
-                            var user = instictiveShift.Owner;
+                            var user = instinctiveShift.Owner;
 
                             user.AddQEffect(QEffect.Quickened(combatAction => combatAction.HasTrait(ShiftTrait)).WithExpirationAtEndOfOwnerTurn());
                         }
@@ -1360,7 +1362,7 @@ namespace Shifter
                     });
                 });
 
-            yield return new TrueFeat(knockdownFeat, 6, "You throw yourself at your enemies like an animal, knocking them to the ground.", "{b}Requirement{/b} Your last action was a successful unarmed Strike.\n\n{b}Effect{/b}You attempt to Trip the target. This doesn't apply or increase your multiple attack penalty.", [ShifterTrait, Trait.ClassFeat])
+            yield return new TrueFeat(knockdownFeat, 6, "You throw yourself at your enemies like an animal, knocking them to the ground.", "{b}Requirement{/b} Your last action was a successful unarmed Strike.\n\n{b}Effect{/b} You attempt to Trip the target. This doesn't apply or increase your multiple attack penalty.", [ShifterTrait, Trait.ClassFeat])
                 .WithActionCost(1)
                 .WithIllustration(IllustrationName.Trip)
                 .WithPrerequisite((sheet) => sheet.Proficiencies.Get(Trait.Athletics) >= Proficiency.Trained, "You must be trained in Athletics.")
@@ -1384,7 +1386,11 @@ namespace Shifter
                                 itemUsed = lastAction.Item;
                             }
 
-                            return (ActionPossibility)new CombatAction(user, IllustrationName.Trip, "Knockdown", [ShifterTrait], "{b}Requirement{/b} Your last action was a successful unarmed Strike.\n\n{b}Effect{/b}You attempt to Trip the target. This doesn't apply or increase your multiple attack penalty.", Target.ReachWithAnyWeapon().WithAdditionalConditionOnTargetCreature((_, target) => target == attackTarget && itemUsed != null ? Usability.Usable : Usability.NotUsableOnThisCreature("not the target of your last action")))
+                            return (ActionPossibility)new CombatAction(user, IllustrationName.Trip, "Knockdown", [ShifterTrait], "{b}Requirement{/b} Your last action was a successful unarmed Strike.\n\n{b}Effect{/b} You attempt to Trip the target. This doesn't apply or increase your multiple attack penalty.",
+                                Target.ReachWithAnyWeapon()
+                                .WithAdditionalConditionOnTargetCreature(new TargetMustNotBeTwoSizesAboveYouCreatureTargetingRequirement())
+                                .WithAdditionalConditionOnTargetCreature(new CombatManeuverCorporealityCreatureTargetingRequirement())
+                                .WithAdditionalConditionOnTargetCreature((_, target) => target == attackTarget && itemUsed != null ? Usability.Usable : Usability.NotUsableOnThisCreature("not the target of your last action")))
                             { ShortDescription = "When you successfuly Strike a creature with an unarmed attack, you can use an action to Trip that creature without applying or increasing your multiple attack penalty." }
                             .WithActionCost(1)
                             .WithSoundEffect(SfxName.Trip)
@@ -1521,6 +1527,48 @@ namespace Shifter
                     sheet.AddFocusSpellAndFocusPoint(ShifterTrait, Ability.Wisdom, callAnimalSpell);
                 }).WithRulesBlockForSpell(callAnimalSpell, ShifterTrait).WithIllustration(IllustrationName.SummonAnimal);
 
+            yield return new TrueFeat(graspingClawsFeat, 8, "You have an instinctual urge to grab your foes.", "{b}Requirement{/b} Your last action was a successful unarmed Strike.\n\n{b}Effect{/b} You attempt to Grab the target. This doesn't apply or increase your multiple attack penalty.", [ShifterTrait, Trait.ClassFeat])
+                .WithActionCost(1)
+                .WithIllustration(IllustrationName.Grapple)
+                .WithPrerequisite((sheet) => sheet.Proficiencies.Get(Trait.Athletics) >= Proficiency.Trained, "You must be trained in Athletics.")
+                .WithOnCreature((Creature creature) =>
+                {
+                    creature.AddQEffect(new(ExpirationCondition.Never)
+                    {
+                        ProvideMainAction = (QEffect effect) =>
+                        {
+                            var user = effect.Owner;
+
+                            Creature? attackTarget = null;
+                            Item? itemUsed = null;
+
+                            var lastAction = user.Actions.ActionHistoryThisTurn.LastOrDefault();
+
+                            if (lastAction != null && lastAction.HasTrait(Trait.Attack) && lastAction.Item != null && lastAction.Item.HasTrait(Trait.Unarmed)
+                                && lastAction.CheckResult >= CheckResult.Success && lastAction.ChosenTargets.ChosenCreature != null)
+                            {
+                                attackTarget = lastAction.ChosenTargets.ChosenCreature;
+                                itemUsed = lastAction.Item;
+                            }
+                            
+                            return (ActionPossibility)new CombatAction(user, IllustrationName.Grapple, "Grab", [ShifterTrait], "{b}Requirement{/b} Your last action was a successful unarmed Strike.\n\n{b}Effect{/b} You attempt to Grapple the target. This doesn't apply or increase your multiple attack penalty.",
+                                Target.ReachWithAnyWeapon().WithAdditionalConditionOnTargetCreature(new TargetMustNotBeTwoSizesAboveYouCreatureTargetingRequirement())
+                                .WithAdditionalConditionOnTargetCreature(new CombatManeuverCorporealityCreatureTargetingRequirement())
+                                .WithAdditionalConditionOnTargetCreature(new GrappleCreatureTargetingRequirement())
+                                .WithAdditionalConditionOnTargetCreature((_, target) => target == attackTarget && itemUsed != null ? Usability.Usable : Usability.NotUsableOnThisCreature("not the target of your last action")))
+                            { ShortDescription = "When you successfuly Strike a creature with an unarmed attack, you can use an action to Grapple that creature without applying or increasing your multiple attack penalty." }
+                            .WithActionCost(1)
+                            .WithSoundEffect(SfxName.Grapple)
+                            .WithActionId(ActionId.Grapple)
+                            .WithActiveRollSpecification(new(TaggedChecks.SkillCheck(Skill.Athletics), Checks.DefenseDC(Defense.Fortitude)))
+                            .WithEffectOnEachTarget(async (CombatAction action, Creature user, Creature target, CheckResult result) =>
+                            {
+                                await Possibilities.Grapple(user, target, result);
+                            });
+                        }
+                    });
+                });
+            
             yield return new TrueFeat(resilientShiftFeat, 8, "You can make your skin hard and scaley when you Shift.", "When you Shift, you gain resistance to physical damage equal to half your level until your next turn.", [ShifterTrait, Trait.ClassFeat])
                 .WithOnCreature((Creature creature) =>
                 {
@@ -1914,11 +1962,62 @@ namespace Shifter
 					});
 				});
 
-			#endregion
+            yield return new TrueFeat(sharedShiftFeat, 14, "Your presense mutates your allies.", "When you Shift, you can cause an ally within 30 feet to temporarily gain a bestial form. The chosen ally's strikes deal an additional 1d6 damage for 1 round. This damage increases to 2d6 at level 19.", [ShifterTrait, Trait.ClassFeat])
+                .WithOnCreature((Creature creature) =>
+                {
+                    creature.AddQEffect(new("Shared Shift", $"When you Shift, you can cause an ally within 30 feet to temporarily gain a bestial form. The chosen ally's strikes deal an additional {(creature.Level >= 19 ? 2 : 1)}d6 damage for 1 round.")
+                    {
+                        AfterYouTakeAction = async (QEffect effect, CombatAction action) =>
+                        {
+                            if (action.ActionId != ShiftID || effect.UsedThisTurn)
+                            {
+                                return;
+                            }
 
-			#region Archetype
+                            var user = effect.Owner;
 
-			yield return ArchetypeFeats.CreateMulticlassDedication(ShifterTrait, "You've studied nature long enough to shape your body into plants and animals.", "You become trained in Nature and shifter class DC, you gain the Animal Claws feature, and you gain one form. You can't use Apex actions granted by forms.")
+                            var possibleTargets = user.Battle.AllCreatures.Where((cre) => cre.FriendOfAndNotSelf(user) && cre.DistanceTo(user) <= 6);
+
+                            if (possibleTargets.Count() == 0)
+                            {
+                                return;
+                            }
+
+                            var target = await user.Battle.AskToChooseACreature(user, possibleTargets, IllustrationName.Rage, "Choose a creature to share your bestial instincts.", $"Grant {(creature.Level >= 19 ? 2 : 1)} extra damage on strikes.", "Pass");
+
+                            if (target == null)
+                            {
+                                return;
+                            }
+
+                            target.AddQEffect(new QEffect("Shared Shift", $"You deal an additional {(creature.Level >= 19 ? 2 : 1)}d6 damage with unarmed attacks.", ExpirationCondition.ExpiresAtStartOfSourcesTurn, user, IllustrationName.Rage)
+                            {
+                                AddExtraStrikeDamage = (CombatAction attack, Creature defender) =>
+                                {
+                                    if (attack.Item == null)
+                                    {
+                                        return null;
+                                    }
+
+                                    var additionalDamage = DiceFormula.FromText(user.Level >= 19 ? "2d6" : "1d6", "Shared Shift");
+
+                                    var list = attack.Item.DetermineDamageKinds();
+                                    var damageType = defender.WeaknessAndResistance.WhatDamageKindIsBestAgainstMe(list);
+
+                                    return (additionalDamage, damageType);
+                                }
+                            }.WithExpirationAtStartOfSourcesTurn(user, 0));
+
+                            effect.UsedThisTurn = true;
+                        }
+                    });
+                });
+
+            #endregion
+
+            #region Archetype
+
+            yield return ArchetypeFeats.CreateMulticlassDedication(ShifterTrait, "You've studied nature long enough to shape your body into plants and animals.", "You become trained in Nature and shifter class DC, you gain the Animal Claws feature, and you gain one form. You can't use Apex actions granted by forms.")
                 .WithDemandsAbility14(Ability.Strength)
                 .WithDemandsAbility14(Ability.Dexterity)
                 .WithOnSheet((CalculatedCharacterSheetValues sheet) =>
@@ -2674,7 +2773,13 @@ namespace Shifter
                 return new TileQEffect()
                 {
                     Name = "Web",
-                    Illustration = IllustrationName.Spiderweb1,
+                    Illustration = new IllustrationName[4]
+                    {
+                        IllustrationName.Spiderweb1,
+                        IllustrationName.Spiderweb2,
+                        IllustrationName.Spiderweb3,
+                        IllustrationName.Spiderweb4
+                    }.GetRandomVisualOnly(),
                     VisibleDescription = $"A creature that enters this space must make a Reflex save against {controller.Name}'s Shifter DC or become grabbed."
                 };
             };
