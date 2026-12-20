@@ -2678,10 +2678,6 @@ namespace Inventor
                     ProvideMainAction = delegate (QEffect overdriveAllyQEffect)
                     {
                         var user = overdriveAllyQEffect.Owner;
-                        if (!user.CarriedItems.All((Item item) => !item.HasTrait(Trait.Shield)))
-                        {
-                            return null;
-                        }
 
                         return (ActionPossibility)new CombatAction(user, new SideBySideIllustration(IllustrationName.Throw, IllustrationName.Swords), "Overdrive Ally", [InventorTrait, Trait.Manipulate], "Choose an ally within 30 feet. Until the end of their next turn, that ally's Strikes deal additional damage equal to half your Intelligence modifier, or your full Intelligence modifier if you were in critical overdrive.", Target.RangedFriend(6).WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => (!user.HasEffect(OverdrivedID) ? Usability.NotUsable("You must be in overdrive.") : (user.Name == target.Name ? Usability.NotUsableOnThisCreature("You can't share your overdrive with yourself.") : Usability.Usable))))//(!user.HasEffect(OverdrivedID) || user.Name == target.Name) ? Usability.CommonReasons.NotUsableForComplexReason : Usability.Usable))
                         .WithActionCost(1)
@@ -2782,11 +2778,7 @@ namespace Inventor
                         StandStill = false,
                         StrikeAndReactionTraits = [Trait.ReactiveAttack],
                         NumberOfStrikes = 1,
-                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false,
-                        AdditionalEffectOnTarget = async (effect, mechanics, provokingAction, reaction, target, result) =>
-                        {
-                            
-                        }
+                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false
                     };
 
                     creature.AddQEffect(AttackOfOpportunity(attackOfOpportunityMechanics));

@@ -1,4 +1,5 @@
-﻿using Dawnsbury.Audio;
+﻿using Dawnsbury;
+using Dawnsbury.Audio;
 using Dawnsbury.Auxiliary;
 using Dawnsbury.Core;
 using Dawnsbury.Core.Animations;
@@ -420,7 +421,7 @@ namespace Necromancer
                                 return null;
                             }
 
-                            return (ActionPossibility)new CombatAction(effect.Owner, IllustrationName.EradicateUndeath, "Consume Thrall", [Trait.Manipulate, Trait.Concentrate, Trait.Occult, NecromancerTrait], "{i}You crumble one of your thralls to dust to consume its necromantic magic.{/i}\n\n You destroy one thrall within 30 feet of you and regain 1 Focus Point. You can consume a thrall only once per day.",
+                            return (ActionPossibility)new CombatAction(effect.Owner, IllustrationName.EradicateUndeath, "Consume Thrall", [Trait.Manipulate, Trait.Concentrate, Trait.Occult, NecromancerTrait, Trait.UnaffectedByConcealment], "{i}You crumble one of your thralls to dust to consume its necromantic magic.{/i}\n\n You destroy one thrall within 30 feet of you and regain 1 Focus Point. You can consume a thrall only once per day.",
                                 CreateThrallTarget(6))
                             {
                                 ShortDescription = "Destroy one of your thralls within 30 feet of you to regain 1 Focus Point."
@@ -701,6 +702,7 @@ namespace Necromancer
                             duplicateSpell.EffectOnOneTarget = null;
                             duplicateSpell.WithSavingThrow(null);
                             duplicateSpell.Traits.Remove(Trait.Mental);
+                            duplicateSpell.Traits.Add(Trait.UnaffectedByConcealment);
 
                             duplicateSpell.Tag = Spell.DuplicateSpell(combatAction).CombatActionSpell;
 
@@ -1289,7 +1291,7 @@ namespace Necromancer
                                 targets[i] = CreateThrallTarget(12, requireLineOfEffect: false);
                             }
 
-                            return (ActionPossibility)new CombatAction(effect.Owner, IllustrationName.Heal, "Reclaim Power", [Trait.Healing, Trait.Concentrate, Trait.Occult, NecromancerTrait], "Destroy up to three of your thralls within 60 feet and regain Hit Points equal to your level per thrall destroyed. If you destroy three thralls total, you can also decrease your clumsy, enfeebled, frightened, sickened, and stupefied condition values by 1. You can reclaim power only once each encounter.",
+                            return (ActionPossibility)new CombatAction(effect.Owner, IllustrationName.Heal, "Reclaim Power", [Trait.Healing, Trait.Concentrate, Trait.Occult, NecromancerTrait, Trait.UnaffectedByConcealment], "Destroy up to three of your thralls within 60 feet and regain Hit Points equal to your level per thrall destroyed. If you destroy three thralls total, you can also decrease your clumsy, enfeebled, frightened, sickened, and stupefied condition values by 1. You can reclaim power only once each encounter.",
                                 Target.MultipleCreatureTargets(targets).WithSimultaneousAnimation().WithMustBeDistinct().WithMinimumTargets(1))
                             {
                                 ShortDescription = "Consume one or more thralls within 60 feet of you to heal yourself."
@@ -1535,7 +1537,7 @@ namespace Necromancer
                                 return null;
                             }
 
-                            return (ActionPossibility)new CombatAction(effect.Owner, new SideBySideIllustration(IllustrationName.ShardStrike, IllustrationName.Heal), "Restore Desperate Surge", [NecromancerTrait, Trait.Attack], "Make an unarmed strike against a thrall, destroying it and restoring your Desperate Surge.",
+                            return (ActionPossibility)new CombatAction(effect.Owner, new SideBySideIllustration(IllustrationName.ShardStrike, IllustrationName.Heal), "Restore Desperate Surge", [NecromancerTrait, Trait.Attack, Trait.UnaffectedByConcealment], "Make an unarmed strike against a thrall, destroying it and restoring your Desperate Surge.",
                                 CreateWeaponThrallTarget(Trait.Unarmed).WithAdditionalConditionOnTargetCreature((user, _) => user.QEffects.All((eff) => eff.Name != "Used Desperate Surge") ? Usability.NotUsable("Desperate surge is already available") : Usability.Usable))
                             {
                                 ShortDescription = "Make an unarmed strike against a thrall to restore your Desperate Surge."
@@ -2000,8 +2002,7 @@ namespace Necromancer
                                         if (currentBleed != null)
                                         {
                                             var originalDamage = DiceFormula.FromText(currentBleed.Name![..currentBleed.Name!.IndexOf(' ')]);
-
-                                            bleedAmount = bleedAmount.Add(originalDamage);
+                                            bleedAmount = originalDamage.Add(bleedAmount);
                                         }
 
                                         if (neighbor.EnemyOf(necromancer))
@@ -2010,7 +2011,7 @@ namespace Necromancer
 
                                             neighbor.AddQEffect(new QEffect()
                                             {
-                                                Name = "AffectedBysanguineMastery"
+                                                Name = $"AffectedBysanguineMastery"
                                             }.WithExpirationAtStartOfSourcesTurn(necromancer, 1));
                                         }
                                     }
@@ -2250,7 +2251,7 @@ namespace Necromancer
                                             var enemy = effect.Owner;
                                             var necromancer = effect.Source;
 
-                                            if (necromancer == null || creature.DistanceTo(effect.Owner) > 6 || effect.Owner.HasLineOfEffectTo(creature.Occupies) >= CoverKind.Blocked || necromancer.Actions.IsReactionUsedUp)
+                                            if (necromancer == null || creature.DistanceTo(effect.Owner) > 6 || effect.Owner.HasLineOfEffectTo(creature.Occupies) >= CoverKind.Blocked || necromancer.Actions.CanTakeReaction())
                                             {
                                                 return;
                                             }
@@ -2457,7 +2458,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.BindHeroicSpirit] = ModManager.RegisterNewSpell("Bind Heroic Spirit", 3, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.Heroism, "Bind Heroic Spirit",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You turn one of your thralls into a conduit to bind the spirit of a hero into your body.",
                     $"Destroy the target thrall and gain a +{(spellLevel >= 6 ? 2 : 1)} status bonus to attack rolls and saving throws. Additionally, whenever you critically hit a creature with a Strike, you can create a thrall in a space adjacent to the target of the Strike, as your heroic attack inspires other spirits to join you on the battlefield.",
                     CreateThrallTarget(6), 1, null)
@@ -2500,7 +2501,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.BloodInfusion] = ModManager.RegisterNewSpell("Blood Infusion", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.BloodVendetta, "Blood Infusion",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Transmutation, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Transmutation, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You pull blood and other fluid from a thrall before embedding it into another creature. You then slowly and painfully begin to extract that blood from the creature.",
                     $"A creature within 15 feet of the target thrall becomes filled with blood. The thrall is destroyed, and the creature must attempt a Fortitude saving throw. {S.FourDegreesOfSuccess("The target is unaffected.", $"The target loses any immunity to bleed and is considered to be a creature with blood for the purposes of effects and requirements. The creature takes {spellLevel} persistent bleed damage.", $"As success, but the persistent bleed damage is {spellLevel}d6.", $"As success, but the persistent bleed damage is {spellLevel * 2}d6.")}",
                     CreateThrallTarget(6), 1, null)
@@ -2570,7 +2571,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.BlossomingGore] = ModManager.RegisterNewSpell("Blossoming Gore", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.PersistentBleed, "Blossoming Gore",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "By spilling the blood of a thrall, you grow a large field of bloody roses that feeds on the life force of those around it and uses it to create thralls that do your bidding.",
                     $"This field appears in a 20-foot emanation from your thrall's space, and that thrall is destroyed. A creature that enters or starts its turn in the area takes {spellLevel * 2} persistent bleed damage from the rose’s thorns. You can Dismiss this spell. If a bleeding creature ends its turn in the area, it must attempt a Fortitude saving throw.{S.FourDegreesOfSuccess("The creature is unaffected.", "The creature is drained 1.", "The creature is drained 1, and a single thrall is created in an unoccupied space adjacent to the field.", "The creature becomes drained 2, and 2 thralls are created in unoccupied spaces adjacent to the field.")}",
                     CreateThrallTarget(12), 1, null)
@@ -2696,7 +2697,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.BoneSpear] = ModManager.RegisterNewSpell("Bone Spear", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.BoneSpray, "Bone Spear",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Evocation, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Evocation, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You shape a thrall into a spear of jagged bone.",
                     $"Destroy the target thrall, and each creature in a 15-foot line originating from the thrall’s former space takes {spellLevel * 2}d6 piercing damage with a basic Reflex save.",
                     CreateThrallTarget(6), 1, null)
@@ -2741,7 +2742,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.BonyBarrage] = ModManager.RegisterNewSpell("Bony Barrage", 2, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.Boneshaker, "Bony Barrage",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Evocation, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Evocation, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You shatter the skeleton of a thrall within 30 feet, destroying it and creating a volley of phalanges, teeth, and vertebrae in a 30-foot cone from where the thrall was. ",
                     $"All creatures within a 30-foot cone centered on the thrall take {spellLevel}d10 piercing damage with a basic Reflex save. If you have a second thrall in the area, you shatter it to cover your allies in bone armor. If you do, the cone doesn’t affect your allies, and any ally in the area gains a +1 status bonus to AC until the start of your next turn. Each thrall you shatter is destroyed.",
                     CreateThrallTarget(6), 2, null)
@@ -2967,7 +2968,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.DeadWeight] = ModManager.RegisterNewSpell("Dead Weight", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.Grapple, "Dead Weight",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Transmutation, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Transmutation, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You command a thrall to hurl itself on another creature, fusing their flesh together.",
                     $"The target thrall launches itself at a creature within 15 feet, and the target must attempt a Fortitude saving throw. The target thrall is destroyed. {S.FourDegreesOfSuccess("The target is unaffected.", "The target is off-guard for 1 round.", "The target slowed 1 and off-guard for 1 round.", "The target is slowed 2 and off-guard for 1 round.")}",
                     CreateThrallTarget(6), 1, null)
@@ -3023,7 +3024,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.DeathlyScream] = ModManager.RegisterNewSpell("Deathly Scream", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.Paranoia, "Deathly Scream",
-                    [NecromancerTrait, Trait.Auditory, Trait.Emotion, Trait.Fear, Trait.Focus, GraveTrait, Trait.Enchantment, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Auditory, Trait.Emotion, Trait.Fear, Trait.Focus, GraveTrait, Trait.Enchantment, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "Your thrall lets forth a spectral scream that pierces the mind. While the sound is loud, only those closest can feel the true sting of death in it.",
                     $"Each creature within a 5-foot emanation of the target thrall takes {spellLevel}d4 mental damage depending on its Will save.{S.FourDegreesOfSuccess("The target is unaffected.", "The target takes half damage", "The target takes full damage and is frightened 1.", "The target takes double damage and is frightened 2.")}",
                     CreateThrallTarget(6), 1, null)
@@ -3073,7 +3074,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.LifeTap] = ModManager.RegisterNewSpell("Life Tap", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.VampiricTouch2, "Life Tap",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "Using a thrall as a siphon, you attempt to drain the life essence of a creature and use it to restore the life of yourself or an ally.",
                     $"One creature within 30 feet of the targeted thrall must attempt a Fortitude saving throw. The targeted thrall is then destroyed. {S.FourDegreesOfSuccess("The target is unaffected.", "The creature is drained 1. You or an ally of your choice within 30 feet of the thrall regains Hit Points equal to double the amount the creature lost. A creature can be healed by this spell only once each encounter.", "As success, but drained 2.", "As success, but drained 3.")}",
                     CreateThrallTarget(6), 1, null)
@@ -3139,7 +3140,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.MuscleBarrier] = ModManager.RegisterNewSpell("Muscle Barrier", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.ForbiddingWard, "Muscle Barrier",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Transmutation, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Transmutation, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You transform a thrall into layers of thick muscle that wrap around you or an ally, providing both protection and a boost to strength.",
                     $"The thrall is split into pieces and flung toward a willing creature within 15 feet of it, destroying the thrall and granting that creature {spellLevel * 10} temporary Hit Points. The creature gains a +1 status bonus to Athletics checks until the spell ends. The spell ends if all the temporary Hit Points are gone.",
                     CreateThrallTarget(6), 1, null)
@@ -3202,7 +3203,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.NecroticBomb] = ModManager.RegisterNewSpell("Necrotic Bomb", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.Bomb, "Necrotic Bomb",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You overload one of your thralls with void energy, causing it to explode.",
                     $"All creatures within a 10-foot emanation of the thrall take {spellLevel}d12 negative or positive damage with a basic Fortitude save. This destroys the thrall.",
                     CreateThrallTarget(6), 1, null)
@@ -3260,11 +3261,12 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.SanguineTransference] = ModManager.RegisterNewSpell("Sanguine Transference", 4, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.BoilBlood, "Sanguine Transference",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Manipulate, Trait.Necromancy, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Manipulate, Trait.Necromancy, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You diffuse your spirit into your blood before escaping your body and transferring your blood and soul into a thrall.",
                     "You use the target thrall to reform your body in its space, and you leave a thrall where your body once was. Your reformed body is the same as it was before the transfer. All spells and effects applied to you remain active. Tendrils of blood grab all your items as you travel and equip them to your new body as they were before the transfer. The movement of your blood doesn’t trigger any reactions.",
                     CreateThrallTarget(12), 4, null)
                 .WithActionCost(1)
+                .WithProjectileCone(new(1, ProjectileKind.Arrow, IllustrationName.BoilBlood))
                 .WithEffectOnEachTarget(async delegate (CombatAction spell, Creature user, Creature target, CheckResult _)
                 {
                     var targetTile = target.Occupies;
@@ -3286,7 +3288,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.SongOfTheSoul] = ModManager.RegisterNewSpell("Song of the Soul", 1, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.SpiritSong, "Song of the Soul",
-                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Focus, GraveTrait, Trait.Necromancy, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You shape a thrall into an instrument that plays a silent song that can be heard by only one soul.",
                     $"Choose one living or undead creature of your choice within 15 feet of the target thrall. That creature regains {spellLevel}d8 Hit Points immediately and gains fast healing {spellLevel} for as long as it’s within 15 feet of the target thrall. This spell has the positive trait if you heal a living creature or the negative trait if you choose an undead creature.",
                     CreateThrallTarget(6), 1, null)
@@ -3378,7 +3380,7 @@ namespace Necromancer
             NecromancerSpells[NecromancerSpell.ThrallCharge] = ModManager.RegisterNewSpell("Thrall Charge", 0, (spellId, spellcaster, spellLevel, inCombat, spellInformation) =>
             {
                 var mainSpell = Spells.CreateModern(IllustrationName.KiStrike, "Thrall Charge",
-                    [NecromancerTrait, Trait.Cantrip, GraveTrait, Trait.Transmutation, Trait.Uncommon],
+                    [NecromancerTrait, Trait.Cantrip, GraveTrait, Trait.Transmutation, Trait.Uncommon, Trait.UnaffectedByConcealment],
                     "You urge a thrall to move and attack.",
                     "You command the target thrall to Stride and then make a Strike that deals an additional 1d6 damage. You can destroy the thrall as part of this Strike to add a status bonus to the Strike’s damage equal to this spell’s rank.",
                     CreateThrallTarget(6), 1, null)
@@ -3869,7 +3871,7 @@ namespace Necromancer
                         targets[i] = CreateThrallTarget(requireLineOfEffect: false);
                     }
 
-                    return (ActionPossibility)new CombatAction(user, IllustrationName.DisruptUndead, "Destroy Thralls", [Trait.Basic, Trait.Concentrate, Trait.Occult, NecromancerTrait], "Destroy up to 10 of your thralls.", Target.MultipleCreatureTargets(targets).WithSimultaneousAnimation().WithMustBeDistinct().WithMinimumTargets(1))
+                    return (ActionPossibility)new CombatAction(user, IllustrationName.DisruptUndead, "Destroy Thralls", [Trait.Basic, Trait.Concentrate, Trait.Occult, NecromancerTrait, Trait.UnaffectedByConcealment], "Destroy up to 10 of your thralls.", Target.MultipleCreatureTargets(targets).WithSimultaneousAnimation().WithMustBeDistinct().WithMinimumTargets(1))
                     .WithActionCost(1)
                     .WithEffectOnEachTarget(async (action, user, target, result) =>
                     {
@@ -3951,7 +3953,7 @@ namespace Necromancer
             }
 
 
-            return new CombatAction(creature, IllustrationName.Command, "Command Thrall", [Trait.Basic, Trait.Concentrate, Trait.Occult, NecromancerTrait], "Command a thrall to take an action.", target)
+            return new CombatAction(creature, IllustrationName.Command, "Command Thrall", [Trait.Basic, Trait.Concentrate, Trait.Occult, NecromancerTrait, Trait.UnaffectedByConcealment], "Command a thrall to take an action.", target)
                 .WithActionCost(1)
                 .WithEffectOnEachTarget(async (action, user, target, result) =>
                 {
@@ -4035,7 +4037,7 @@ namespace Necromancer
                         return null;
                     }
 
-                    foreach (var e in effect.Owner.QEffects)
+                    foreach (var e in effect.Owner.QEffects.ToList())
                     {
                         if (e.Tag is ThrallOnDeath deathEffect)
                         {
@@ -4061,7 +4063,7 @@ namespace Necromancer
                 {
                     if (effect.Owner.HP <= 0)
                     {
-                        foreach (var e in effect.Owner.QEffects)
+                        foreach (var e in effect.Owner.QEffects.ToList())
                         {
                             if (e.Tag is ThrallOnDeath deathEffect)
                             {
@@ -4112,7 +4114,7 @@ namespace Necromancer
                 }
             });
 
-            foreach (var effect in user.QEffects)
+            foreach (var effect in user.QEffects.ToList())
             {
                 if (effect.Tag is NecromancerBenefitToThralls benefit)
                 {
@@ -4177,7 +4179,7 @@ namespace Necromancer
 
         public static async Task KillThrall(Creature thrall)
         {
-            foreach (var effect in thrall.QEffects)
+            foreach (var effect in thrall.QEffects.ToList())
             {
                 if (effect.Tag is ThrallOnDeath deathEffect)
                 {
@@ -4428,6 +4430,7 @@ namespace Necromancer
 
         public static ThrallOnDeath operator +(ThrallOnDeath a, ThrallOnDeath b)
         {
+            //a.DeathEffect = Delegates.SmartCombineDelegates<QEffect, Creature, bool>(a.DeathEffect, b.DeathEffect);
             a.DeathEffect += b.DeathEffect;
 
             return a;
