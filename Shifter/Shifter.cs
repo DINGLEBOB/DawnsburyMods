@@ -27,6 +27,7 @@ using Dawnsbury.Core.Mechanics.Squeezing;
 using Dawnsbury.Core.Mechanics.Targeting;
 using Dawnsbury.Core.Mechanics.Targeting.Targets;
 using Dawnsbury.Core.Mechanics.Treasure;
+using Dawnsbury.Core.Mechanics.Zoning;
 using Dawnsbury.Core.Possibilities;
 using Dawnsbury.Core.Roller;
 using Dawnsbury.Core.Tiles;
@@ -34,6 +35,7 @@ using Dawnsbury.Display.Illustrations;
 using Dawnsbury.Display.Text;
 using Dawnsbury.Modding;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Shifter
 {
@@ -95,9 +97,10 @@ namespace Shifter
             var quickShiftFeat = ModManager.RegisterFeatName("ShifterQuickShift", "Quick Shift");
             var resilientShiftFeat = ModManager.RegisterFeatName("ShifterResilientShift", "Resilient Shift");
             var scorpionFormFeat = ModManager.RegisterFeatName("ShifterScorpionForm", "Scorpion Form");
+            var selectPreyFeat = ModManager.RegisterFeatName("ShifterSelectPrey", "Select Prey");
             var shifterTerrifyingHowlFeat = ModManager.RegisterFeatName("ShifterTerrifyingHowl", "Terrifying Howl");
             var smokeyShiftFeat = ModManager.RegisterFeatName("ShifterSmokeyShift", "Smokey Shift");
-            var selectPreyFeat = ModManager.RegisterFeatName("ShifterSelectPrey", "Select Prey");
+            var spiderFormFeat = ModManager.RegisterFeatName("ShifterSpiderForm", "Spider Form");
             var suddenChargeFeat = ModManager.RegisterFeatName("ShifterSuddenCharge", "Sudden Charge");
             var terrifyingShiftFeat = ModManager.RegisterFeatName("ShifterTerrifyingShift", "Terrifying Shift");
             var thickHideFeat = ModManager.RegisterFeatName("ShifterThickHide", "Thick Hide");
@@ -788,7 +791,7 @@ namespace Shifter
                     });
                 });
 
-            yield return new TrueFeat(treeFormFeat, 1, "Your skin turns into bark as you take on the aspects of a tree.", "You can Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain the Log Roll apex action.", [FormTrait]) { }
+            yield return new TrueFeat(treeFormFeat, 1, "Your skin turns into bark as you take on the aspects of a tree.", "You can Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain resistence to bludgeoning and piercing damage equal to 1 + one quarter of your level.\n\n    4. You gain the Log Roll apex action.", [FormTrait]) { }
                 .WithIllustration(IllustrationName.Tree1)
                 .WithRulesBlockForCombatAction(LogRoll)
                 .WithOnCreature((Creature featUser) =>
@@ -802,14 +805,15 @@ namespace Shifter
                                 return null;
                             }
                             
-                            return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.Tree1, "Tree Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain the Log Roll apex action.", Target.Self())
+                            return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.Tree1, "Tree Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain resistence to bludgeoning and piercing damage equal to 1 + one quarter of your level.\n\n    4. You gain the Log Roll apex action.", Target.Self())
                                 { ShortDescription = "Your skin turns into bark as you take on the aspects of a tree." }
                                 .WithActionCost(1)
-                                .WithSoundEffect(Dawnsbury.Audio.SfxName.AuraExpansion)
+                                .WithSoundEffect(SfxName.AuraExpansion)
                                 .WithActionId(ShiftID)
                                 .WithEffectOnSelf(async (CombatAction unstable, Creature user) =>
                                 {
                                     user.RemoveAllQEffects(effect => effect.Id == FormID);
+
                                     user.AddQEffect(new("Tree Form", "You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.", ExpirationCondition.Never, user, IllustrationName.Tree1)
                                     {
                                         Id = FormID,
@@ -849,6 +853,11 @@ namespace Shifter
                                                     }
                                                 }
                                             };
+                                        },
+                                        StateCheck = (QEffect qEffect) =>
+                                        {
+                                            qEffect.Owner.WeaknessAndResistance.AddResistance(DamageKind.Bludgeoning, qEffect.Owner.Level / 4 + 1);
+                                            qEffect.Owner.WeaknessAndResistance.AddResistance(DamageKind.Piercing, qEffect.Owner.Level / 4 + 1);
                                         },
                                         ProvideMainAction = (QEffect raiseArm) =>
                                         {
@@ -1536,7 +1545,7 @@ namespace Shifter
                     });
                 });
 
-            yield return new TrueFeat(violentShiftFeat, 8, "You lash out and claw at your foes when you shift.", "When you Shift for the first time each turn, you deal 2d4 slashing damage to adjacent enemies, with a basic Reflex save.", [ShifterTrait, Trait.ClassFeat])
+            yield return new TrueFeat(violentShiftFeat, 8, "You lash out and claw at your foes when you shift.", "When you Shift for the first time each turn, you deal 2d4 slashing damage to adjacent enemies, with a basic Reflex save. This damage increases to 3d4 at level 12, 4d4 at level 16, and to 5d4 at level 20.", [ShifterTrait, Trait.ClassFeat])
                 .WithOnCreature((Creature creature) =>
                 {
                     creature.AddQEffect(new("Violent Shift", $"When you Shift for the first time each turn, you deal {creature.Level / 4}d4 slashing damage to adjacent enemies, with a basic Reflex save.")
@@ -1610,7 +1619,7 @@ namespace Shifter
 
 			yield return new TrueFeat(shifterTerrifyingHowlFeat, 10, "You unleash a terrifying howl.", "Attempt Intimidation checks to Demoralize each enemy within 30 feet. Regardless of the results of your checks, each enemy is then temporarily immune to Terrifying Howl for the rest of the encounter.", [Trait.Auditory, ShifterTrait, Trait.ClassFeat])
                 .WithActionCost(1)
-                .WithPrerequisite(FeatName.IntimidatingGlare, "Intimidating Glare")
+                //.WithPrerequisite(FeatName.IntimidatingGlare, "Intimidating Glare")
                 .WithEquivalent((sheet) => sheet.HasFeat(FeatName.TerrifyingHowl) ? true : false)
                 .WithPermanentQEffect(null, (QEffect qf) =>
 		        {
@@ -1745,11 +1754,133 @@ namespace Shifter
 					});
 				});
 
-			#endregion
+            yield return new TrueFeat(spiderFormFeat, 12, "Your jaws turn to mandibles and your body creates webbing.", "You can Shift into spider form. While in spider form, you gain the following benefits:\n\n    1. You can make mandible unarmed attacks that deal 1d6 piercing damage and afflict enemies they damage with Black Tarantula Venom.\n\n    2. You gain the Lay Webs action.\n\n    3. You gain the Shoot Webs apex action.", [ShifterTrait, FormTrait]) { }
+                .WithIllustration(IllustrationName.GiantSpider)
+                .WithRulesBlockForCombatAction(ShootWebs)
+                .WithOnCreature((Creature featUser) =>
+                {
+                    featUser.AddQEffect(new()
+                    {
+                        ProvideMainAction = (QEffect qEffect) =>
+                        {
+                            if (qEffect.Owner.QEffects.Any(effect => effect.Name == "Spider Form"))
+                            {
+                                return null;
+                            }
 
-			#region Level 14 Feats
+                            return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.GiantSpider, "Spider Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You can Shift into spider form. While in spider form, you gain the following benefits:\n\n    1. You can make mandible unarmed attacks that deal 1d6 piercing damage and afflict enemies they damage with Black Tarantula Venom.\n\n    2. You gain the Lay Webs action.\n\n    3. You gain the Shoot Webs apex action.", Target.Self())
+                            { ShortDescription = "Your jaws turn to mandibles and your body creates webbing." }
+                                .WithActionCost(1)
+                                .WithSoundEffect(SfxName.AuraExpansion)
+                                .WithActionId(ShiftID)
+                                .WithEffectOnSelf(async (_, user) =>
+                                {
+                                    user.RemoveAllQEffects(effect => effect.Id == FormID);
 
-			yield return new TrueFeat(enlargeFeat, 14, "You can modify your body to take on monstrous proportions.", "You become large and gain a reach of 10 feet. You can Dismiss this effect.", [ShifterTrait, Trait.ClassFeat, Trait.Polymorph, Trait.Concentrate])
+                                    var venomEffect = Affliction.CreateInjuryQEffect(new Affliction(QEffectId.GiantSpiderVenom, "Black tarantula venom", user.ClassDC(ShifterTrait), "{b}Stage 1{/b} 2d8 poison damage, clumsy 1, and enfeebled 1; {b}Stage 2{/b} 3d8 poison damage, clumsy 2, and enfeebled 2; {b}Stage 3{/b} 4d8 poison damage, clumsy 2, and enfeebled 2; {b}Stage 4{/b} 4d8 poison damage, clumsy 3, and enfeebled 3", 4, (int stage) =>
+                                    {
+                                        switch (stage)
+                                        {
+                                            case 1:
+                                                return "2d8";
+                                            case 2:
+                                                return "3d8";
+                                            case 3:
+                                                return "4d8";
+                                            case 4:
+                                                return "4d8";
+                                            default:
+                                                throw new Exception("Unknown stage.");
+                                        }
+                                    }, (QEffect qf) =>
+                                    {
+                                        if (qf.Value == 1)
+                                        {
+                                            qf.Owner.AddQEffect(QEffect.Enfeebled(1).WithExpirationEphemeral());
+                                            qf.Owner.AddQEffect(QEffect.Clumsy(1).WithExpirationEphemeral());
+                                        }
+                                        else if (qf.Value >= 4)
+                                        {
+                                            qf.Owner.AddQEffect(QEffect.Enfeebled(3).WithExpirationEphemeral());
+                                            qf.Owner.AddQEffect(QEffect.Clumsy(3).WithExpirationEphemeral());
+                                        }
+                                        else
+                                        {
+                                            qf.Owner.AddQEffect(QEffect.Enfeebled(2).WithExpirationEphemeral());
+                                            qf.Owner.AddQEffect(QEffect.Clumsy(2).WithExpirationEphemeral());
+                                        }
+                                    }));
+                                    venomEffect.Id = FormID;
+                                    user.AddQEffect(venomEffect);
+
+                                    user.AddQEffect(new("Spider Form", "Your jaws turn to mandibles and your body creates webbing.", ExpirationCondition.Never, user, IllustrationName.GiantSpider)
+                                    {
+                                        Id = FormID,
+                                        StateCheck = async (effect) =>
+                                        {
+                                            effect.Owner.AddQEffect(new(ExpirationCondition.Ephemeral)
+                                            {
+                                                Id = QEffectId.IgnoresWeb
+                                            });
+                                        },
+                                        AdditionalUnarmedStrike = new Item(IllustrationName.Jaws, "mandibles", Trait.Unarmed, Trait.Brawling, Trait.AddsInjuryPoison).WithWeaponProperties(new WeaponProperties("1d6", DamageKind.Piercing)),
+                                        ProvideMainAction = (QEffect actionQEffect) =>
+                                        {
+                                            if (actionQEffect.Owner.QEffects.FirstOrDefault((effect) => effect.Name == "Shifter Dedication") != null)
+                                            {
+                                                return null;
+                                            }
+
+                                            return (ActionPossibility)ShootWebs(actionQEffect.Owner);
+                                        },
+                                        ProvideActionIntoPossibilitySection = (QEffect actionQEffect, PossibilitySection section) =>
+                                        {
+                                            if (section.PossibilitySectionId != PossibilitySectionId.MainActions)
+                                            {
+                                                return null;
+                                            }
+
+                                            return (ActionPossibility)new CombatAction(actionQEffect.Owner, new SideBySideIllustration(IllustrationName.Spiderweb1, IllustrationName.Walk), "Lay Webs", [Trait.Move, Trait.Basic], "You stride, creating webbing on all spaces you move through. Each creature that enters the web must make an Reflex save against your Shifter DC or become grabbed by the webbing. Creatures that critically fail become restrained.", Target.Self()) { ShortDescription = "Stride, creating webs on all spaces you move through." }
+                                            .WithActionCost(1)
+                                            .WithSoundEffect(SfxName.Grease)
+                                            .WithEffectOnSelf(async (action, creature) =>
+                                            {
+                                                creature.AddQEffect(new QEffect(ExpirationCondition.Never)
+                                                {
+                                                    Name = "LayWebCreateWeb",
+                                                    AfterYouMoveOneSquare = async (effect, _, style, tile, _) =>
+                                                    {
+                                                        if (style == null)
+                                                        {
+                                                            return;
+                                                        }
+
+                                                        CreateWebEffect(effect.Owner, [tile]);
+                                                    },
+                                                    CountsAsABuff = true
+                                                });
+
+                                                var result = await creature.StrideAsync("Choose where to Stride.", allowCancel: true, allowPass: true);
+
+                                                if (!result)
+                                                {
+                                                    creature.Actions.RevertExpendingOfResources(action.ActuallySpentActions, action);
+                                                }
+
+                                                creature.RemoveAllQEffects((eff) => eff.Name == "LayWebCreateWeb");
+                                            });
+                                        },
+                                    });
+                                })).WithPossibilityGroup("Shift");
+                        }
+                    });
+                });
+
+            #endregion
+
+            #region Level 14 Feats
+
+            yield return new TrueFeat(enlargeFeat, 14, "You can modify your body to take on monstrous proportions.", "You become large and gain a reach of 10 feet. You can Dismiss this effect.", [ShifterTrait, Trait.ClassFeat, Trait.Polymorph, Trait.Concentrate])
 				.WithActionCost(1)
                 .WithIllustration(IllustrationName.Enlarge)
 				.WithOnCreature((creature) =>
@@ -2394,9 +2525,164 @@ namespace Shifter
                 });
         }
 
+        private static CombatAction ShootWebs(Creature user)
+        {
+            var shootWeb = ShootWebs(user, 12, 3);
+            shootWeb.Name = "Shoot Webs";
+            return shootWeb;
+        }
+
+        private static CombatAction ShootWebs(Creature user, int range, int area)
+        {
+            return new CombatAction(user, IllustrationName.Web, $"{area * 5}-Foot Shoot Webs", [ShifterTrait, ApexTrait, Trait.Manipulate], $"Cover a {area * 5}-foot burst within {range * 5} feet with webbing. Creatures in the webs or that enter the webs later must make a Reflex save or become grabbed (restrained on a critical failure).", Target.Burst(range, area)) { ShortDescription = $"Cover a {area * 5}-foot burst within {range * 5} feet with webbing." }
+                .WithActionCost(2)
+                .WithSoundEffect(SfxName.Grease)
+                .WithSavingThrow(new(Defense.Reflex, target => user.ClassDC(ShifterTrait)))
+                .WithProjectileCone(VfxStyle.BasicProjectileCone(IllustrationName.Spiderweb1))
+                .WithPrologueEffectOnChosenTargetsBeforeRolls(async (_, user, chosenTargets) =>
+                {
+                    CreateWebEffect(user, [.. chosenTargets.ChosenTiles]);
+                })
+                .WithEffectOnEachTarget(async (action, user, enemy, result) =>
+                {
+                    if (result == CheckResult.Failure)
+                    {
+                        QEffect qEffect = QEffect.Grabbed(user);
+                        qEffect.WithName($"Caught in {user.Name}'s Web");
+                        qEffect.Description = $"You're caught in {user.Name}'s web.\n\nYou're flat-footed and immobilized. If you attempt a manipulate action, you must succeed at a DC 5 flat check or it is lost.";
+                        qEffect.ExpiresAt = ExpirationCondition.Never;
+                        qEffect.Illustration = IllustrationName.Web;
+                        qEffect.StateCheck = (Action<QEffect>)Delegate.Combine(qEffect.StateCheck, (QEffect sc) =>
+                        {
+                            if (!sc.Owner.Space.AnyTile((Tile tl) => tl.TileQEffects.Any((TileQEffect qf) => qf.Name == "Web")))
+                            {
+                                sc.ExpiresAt = ExpirationCondition.Immediately;
+                                sc.Owner.Battle.GameLoop.NewStateCheckRequired = true;
+                            }
+                        });
+                        qEffect.ProvideContextualAction = (QEffect self) => new ActionPossibility(Possibilities.CreateEscapeAgainstEffect(self.Owner, self, "Web", user.ClassDC(ShifterTrait))).WithPossibilityGroup("Remove debuff");
+
+                        enemy.AddQEffect(qEffect);
+                    }
+                    else if (result == CheckResult.CriticalFailure)
+                    {
+                        QEffect qEffect = QEffect.Restrained(user);
+                        qEffect.WithName($"Caught in {user.Name}'s Web");
+                        qEffect.Description = $"You're caught in {user.Name}'s web.\n\nYou're flat-footed and immobilized. If you attempt a manipulate action, you must succeed at a DC 5 flat check or it is lost.";
+                        qEffect.ExpiresAt = ExpirationCondition.Never;
+                        qEffect.Illustration = IllustrationName.Web;
+                        qEffect.StateCheck = (Action<QEffect>)Delegate.Combine(qEffect.StateCheck, (QEffect sc) =>
+                        {
+                            if (!sc.Owner.Space.AnyTile((Tile tl) => tl.TileQEffects.Any((TileQEffect qf) => qf.Name == "Web")))
+                            {
+                                sc.ExpiresAt = ExpirationCondition.Immediately;
+                                sc.Owner.Battle.GameLoop.NewStateCheckRequired = true;
+                            }
+                        });
+                        qEffect.ProvideContextualAction = (QEffect self) => new ActionPossibility(Possibilities.CreateEscapeAgainstEffect(self.Owner, self, "Web", user.ClassDC(ShifterTrait))).WithPossibilityGroup("Remove debuff");
+
+                        enemy.AddQEffect(qEffect);
+                    }
+                })
+                .WithEffectOnSelf(user =>
+                {
+                    user.RemoveAllQEffects(effect => effect.Id == FormID);
+                });
+        }
+
         #endregion
 
         #region Supporting Methods
+
+        private static Zone CreateWebEffect(Creature controller, List<Tile> tiles)
+        {
+            var zone = Zone.Spawn(controller, ZoneAttachment.StableBurst(tiles));
+            zone.AfterCreatureEntersOrMovesWithin = async (creature) =>
+            {
+                if (creature.HasEffect(QEffectId.RolledAgainstWeb) || creature.HasEffect(QEffectId.IgnoresWeb) || creature.HasEffect(QEffectId.Flying))
+                {
+                    return;
+                }
+
+                var result = await CommonSpellEffects.RollSavingThrowAsync(creature, CombatAction.CreateSimple(controller, "Web"), Defense.Reflex, controller.ClassDC(ShifterTrait));
+
+                creature.AddQEffect(new QEffect
+                {
+                    Id = QEffectId.RolledAgainstWeb,
+                    StateCheck = async (QEffect sc) =>
+                    {
+                        if (!sc.Owner.Space.AnyTile((Tile tl) => tl.TileQEffects.Any((TileQEffect qf) => qf.Name == "Web")))
+                        {
+                            sc.ExpiresAt = ExpirationCondition.Immediately;
+                        }
+                    }
+                }.WithExpirationAtEndOfOwnerTurn());
+
+                if (result == CheckResult.Failure)
+                {
+                    QEffect qEffect = QEffect.Grabbed(controller);
+                    qEffect.WithName($"Caught in {controller.Name}'s Web");
+                    qEffect.Description = $"You're caught in {controller.Name}'s web.\n\nYou're flat-footed and immobilized. If you attempt a manipulate action, you must succeed at a DC 5 flat check or it is lost.";
+                    qEffect.ExpiresAt = ExpirationCondition.Never;
+                    qEffect.Illustration = IllustrationName.Web;
+                    qEffect.StateCheck = (Action<QEffect>)Delegate.Combine(qEffect.StateCheck, (QEffect sc) =>
+                    {
+                        if (!sc.Owner.Space.AnyTile((Tile tl) => tl.TileQEffects.Any((TileQEffect qf) => qf.Name == "Web")))
+                        {
+                            sc.ExpiresAt = ExpirationCondition.Immediately;
+                            sc.Owner.Battle.GameLoop.NewStateCheckRequired = true;
+                        }
+
+                        if (zone.ControllerQEffect.ExpiresAt == ExpirationCondition.Immediately)
+                        {
+                            sc.ExpiresAt = ExpirationCondition.Immediately;
+                            sc.Owner.Battle.GameLoop.NewStateCheckRequired = true;
+                        }
+                    });
+                    qEffect.ProvideContextualAction = (QEffect self) => new ActionPossibility(Possibilities.CreateEscapeAgainstEffect(self.Owner, self, "Web", controller.ClassDC(ShifterTrait))).WithPossibilityGroup("Remove debuff");
+
+                    creature.AddQEffect(qEffect);
+                }
+                else if (result == CheckResult.CriticalFailure)
+                {
+                    QEffect qEffect = QEffect.Restrained(controller);
+                    qEffect.WithName($"Caught in {controller.Name}'s Web");
+                    qEffect.Description = $"You're caught in {controller.Name}'s web.\n\nYou're flat-footed and immobilized. If you attempt a manipulate action, you must succeed at a DC 5 flat check or it is lost.";
+                    qEffect.ExpiresAt = ExpirationCondition.Never;
+                    qEffect.Illustration = IllustrationName.Web;
+                    qEffect.StateCheck = (Action<QEffect>)Delegate.Combine(qEffect.StateCheck, (QEffect sc) =>
+                    {
+                        if (!sc.Owner.Space.AnyTile((Tile tl) => tl.TileQEffects.Any((TileQEffect qf) => qf.Name == "Web")))
+                        {
+                            sc.ExpiresAt = ExpirationCondition.Immediately;
+                            sc.Owner.Battle.GameLoop.NewStateCheckRequired = true;
+                        }
+
+                        if (zone.ControllerQEffect.ExpiresAt == ExpirationCondition.Immediately)
+                        {
+                            sc.ExpiresAt = ExpirationCondition.Immediately;
+                            sc.Owner.Battle.GameLoop.NewStateCheckRequired = true;
+                        }
+                    });
+                    qEffect.ProvideContextualAction = (QEffect self) => new ActionPossibility(Possibilities.CreateEscapeAgainstEffect(self.Owner, self, "Web", controller.ClassDC(ShifterTrait))).WithPossibilityGroup("Remove debuff");
+
+                    creature.AddQEffect(qEffect);
+                }
+            };
+            zone.TileEffectCreator = (tiles) =>
+            {
+                return new TileQEffect()
+                {
+                    Name = "Web",
+                    Illustration = IllustrationName.Spiderweb1,
+                    VisibleDescription = $"A creature that enters this space must make a Reflex save against {controller.Name}'s Shifter DC or become grabbed."
+                };
+            };
+
+            zone.Apply();
+
+            return zone;
+        }
 
         private static Feat GenerateDragonFormFeat(DamageKind damageKind)
         {
