@@ -33,6 +33,7 @@ using Dawnsbury.Display.Text;
 using Dawnsbury.Modding;
 using Microsoft.Xna.Framework;
 using static Dawnsbury.Core.Mechanics.ReactiveAttacks.AttackOfOpportunityMechanics;
+using static Dawnsbury.Core.StatBlocks.Monsters.L15.MirrorEntity;
 
 namespace Inventor
 {
@@ -1705,7 +1706,7 @@ namespace Inventor
                 {
                     return null;
                 }
-
+                
                 var user = tamperQEffect.Owner;
 
                 return new SubmenuPossibility(IllustrationName.BadUnspecified, "Tamper")
@@ -1716,10 +1717,11 @@ namespace Inventor
                         {
                             Possibilities =
                             {
-                                new ActionPossibility(new CombatAction(user, IllustrationName.BadArmor, "Tamper with Armor", [InventorTrait, Trait.Manipulate, Trait.Basic], "You tamper with a foe's armor using a free hand. Attempt a Crafting check against the enemy's Reflex DC." + S.FourDegreesOfSuccess("Your tampering is incredibly effective. The armor hampers the enemy's movement, making the enemy flat-footed and inflicting a –10-foot penalty to its speeds. The target can Interact to readjust its armor and remove the effect.", "Your tampering is temporarily effective. As critical success, but the effect lasts until your next turn", null, "Your tampering backfires dramatically, creating a small explosion from your own tools or gear. You take fire damage equal to your level."), Target.Melee().WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => !user.HasFreeHand ? Usability.CommonReasons.NoFreeHandForManeuver : Usability.Usable))
+                                new ActionPossibility(new CombatAction(user, IllustrationName.BadArmor, "Tamper with Armor", [InventorTrait, Trait.Manipulate, Trait.Basic], "You tamper with a foe's armor using a free hand. Attempt a Crafting check against the enemy's Reflex DC." + S.FourDegreesOfSuccess("Your tampering is incredibly effective. The armor hampers the enemy's movement, making the enemy flat-footed and inflicting a –10-foot penalty to its speeds. The target can Interact to readjust its armor and remove the effect.", "Your tampering is temporarily effective. As critical success, but the effect lasts until your next turn", null, "Your tampering backfires dramatically, creating a small explosion from your own tools or gear. You take fire damage equal to your level."), Target.Touch().WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => !user.HasFreeHand ? Usability.CommonReasons.NoFreeHandForManeuver : Usability.Usable))
                                     .WithActionCost(1)
-                                    .WithSoundEffect(Dawnsbury.Audio.SfxName.Trip)
+                                    .WithSoundEffect(SfxName.Trip)
                                     .WithActiveRollSpecification(new ActiveRollSpecification(Checks.SkillCheck(Skill.Crafting), Checks.DefenseDC(Defense.Reflex)))
+                                    .WithGoodnessAgainstEnemy((_, user, target) => target.QEffects.Any((eff) => eff.Name == "Armor Tampered With") ? AIConstants.NEVER : target.AiLevelMinimum1 * 2.0f)
                                     .WithEffectOnEachTarget(async delegate (CombatAction tamper, Creature user, Creature target, CheckResult result)
                                     {
                                         var effect = QEffect.FlatFooted("Armor Tampered With");
@@ -1736,11 +1738,11 @@ namespace Inventor
                                                     "Adjust your armor to remove Tamper", Target.Self((innerSelf, ai) => (ai.Tactic == Tactic.Standard && (innerSelf.Actions.AttackedThisTurn.Any() || (innerSelf.Spellcasting != null)))
                                                     ? AIConstants.EXTREMELY_PREFERRED : AIConstants.NEVER))
                                                     .WithActionCost(1)
-                                                    .WithSoundEffect(Dawnsbury.Audio.SfxName.ArmorDon)
+                                                    .WithSoundEffect(SfxName.ArmorDon)
                                                     .WithEffectOnSelf(async (innerSelf) =>
                                                     {
                                                         innerSelf.RemoveAllQEffects((q) => q.Name == "Armor Tampered With" || q.Name == "Armor Critically Tampered With");
-                                                        innerSelf.Battle.CombatLog.Add(new(2, $"{innerSelf.Name} adjusts its armor.", "Tamper", null, null));
+                                                        innerSelf.Battle.Log($"{innerSelf.Name} adjusts its armor.");
                                                     }));
                                         };
 
@@ -1763,8 +1765,9 @@ namespace Inventor
                                     })),
                                 new ActionPossibility(new CombatAction(user, IllustrationName.BadWeapon, "Tamper with Weapon", [InventorTrait, Trait.Manipulate, Trait.Basic], "You tamper with a foe's weapon using a free hand. Attempt a Crafting check against the enemy's Reflex DC." + S.FourDegreesOfSuccess("Your tampering is incredibly effective. The enemy takes a –2 circumstance penalty to attack rolls and damage rolls with that weapon. The target can Interact to regrip its weapon and remove the effect.", "Your tampering is temporarily effective. As critical success, but the effect lasts until your next turn", null, "Your tampering backfires dramatically, creating a small explosion from your own tools or gear. You take fire damage equal to your level."), Target.Melee().WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => !user.HasFreeHand ? Usability.CommonReasons.NoFreeHandForManeuver : Usability.Usable))
                                     .WithActionCost(1)
-                                    .WithSoundEffect(Dawnsbury.Audio.SfxName.Trip)
+                                    .WithSoundEffect(SfxName.Trip)
                                     .WithActiveRollSpecification(new ActiveRollSpecification(Checks.SkillCheck(Skill.Crafting), Checks.DefenseDC(Defense.Reflex)))
+                                    .WithGoodnessAgainstEnemy((_, user, target) => target.QEffects.Any((eff) => eff.Name == "Weapon Tampered With") ? AIConstants.NEVER : target.AiLevelMinimum1 * 2.0f)
                                     .WithEffectOnEachTarget(async delegate (CombatAction tamper, Creature user, Creature target, CheckResult result)
                                     {
                                         var effect = new QEffect()
@@ -1791,11 +1794,11 @@ namespace Inventor
                                                         "Adjust your grip on you weapon to remove Tamper", Target.Self((innerSelf, ai) =>(ai.Tactic == Tactic.Standard && (innerSelf.Actions.ActionsLeft > 2 || innerSelf.Actions.AttackedThisTurn.Any() || (innerSelf.Spellcasting != null)))
                                                         ? 15000f : AIConstants.NEVER))
                                                         .WithActionCost(1)
-                                                        .WithSoundEffect(Dawnsbury.Audio.SfxName.ArmorDon)
+                                                        .WithSoundEffect(SfxName.ArmorDon)
                                                         .WithEffectOnSelf(async (innerSelf) =>
                                                         {
                                                             innerSelf.RemoveAllQEffects((q) => q.Name == "Weapon Tampered With" || q.Name == "Weapon Critically Tampered With");
-                                                            innerSelf.Battle.CombatLog.Add(new(2, $"{innerSelf.Name} regrips its weapon.", "Tamper", null));
+                                                            innerSelf.Battle.Log($"{innerSelf.Name} regrips its weapon.");
                                                         }));
                                             }
                                         };
@@ -1960,11 +1963,12 @@ namespace Inventor
                         return ((ActionPossibility)new CombatAction(user, new SideBySideIllustration(IllustrationName.ElementFire, IllustrationName.Heal), "Searing Restoration", [Trait.Fire, Trait.Healing, InventorTrait, Trait.Manipulate, UnstableTrait], $"You or a living creature adjacent to you regains {(user.Level - 1) / 2 + 1}d10 Hit Points. In addition, the creature you heal can attempt an immediate flat check to recover from a single source of persistent bleed damage, with the DC reduction from appropriate assistance.", Target.AdjacentFriendOrSelf().WithAdditionalConditionOnTargetCreature((user, target) => target.HP >= target.MaxHPMinusDrained ? Usability.NotUsableOnThisCreature("max health") : Usability.Usable))
                         .WithActionCost(1)
                         .WithSoundEffect(SfxName.FireRay)
+                        .WithGoodness((_, user, target) => user.AI.Heal(target, DiceFormula.FromText($"{(user.Level - 1) / 2 + 1}d10").ExpectedValue / 1.5f))//target.FriendOf(user) && target.HP <= target.MaxHP / 2 ? DiceFormula.FromText($"{(user.Level - 1) / 2 + 1}d10").ExpectedValue : AIConstants.NEVER)
                         .WithEffectOnEachTarget(async delegate (CombatAction searingRestoration, Creature user, Creature target, CheckResult result)
                         {
                             await target.HealAsync($"{(user.Level - 1) / 2 + 1}d10", searingRestoration);
 
-                            foreach (var persistentFire in target.QEffects.Where<QEffect>(effect => effect.Id == QEffectId.PersistentDamage && effect.Key == "PersistentDamage:Fire"))
+                            foreach (var persistentFire in target.QEffects.Where(effect => effect.Id == QEffectId.PersistentDamage && effect.Key == "PersistentDamage:Fire"))
                             {
                                 RollPersistentDamageRecoveryCheckDawnnni(persistentFire, 10);
                             }
@@ -2172,7 +2176,7 @@ namespace Inventor
 
                         return (ActionPossibility)new CombatAction(user, new SideBySideIllustration(IllustrationName.Bird256, IllustrationName.SteelShield), "Flying Shield", [InventorTrait], "You've outfitted your shield with propellers or rockets, allowing it to fly around the battlefield.", Target.RangedFriend(6).WithAdditionalConditionOnTargetCreature((Creature user, Creature target) => user.HeldItems.All((item) => !item.HasTrait(Trait.Shield)) ? Usability.CommonReasons.NotUsableForComplexReason : Usability.Usable)) { ShortDescription = "Your shield flies out of your hand to give an ally within 30 feet a +2 circumstance bonus to AC until your next turn." }
                         .WithActionCost(1)
-                        .WithSoundEffect(Dawnsbury.Audio.SfxName.AerialBoomerang)
+                        .WithSoundEffect(SfxName.AerialBoomerang)
                         .WithEffectOnEachTarget(async (CombatAction flyingShield, Creature user, Creature target, CheckResult result) =>
                         {
                             target.AddQEffect(new QEffect()
@@ -2278,7 +2282,9 @@ namespace Inventor
                 {
                     return;
                 }
-                
+
+                megatonQEffect.Name = "Megaton Strike (Unstable)";
+
                 megatonQEffect.ProvideStrikeModifier = delegate (Item item)
                 {
                     if (user.HasEffect(UsedUnstableID))
@@ -2293,7 +2299,7 @@ namespace Inventor
                         AdditionalWeaponDamageDice = extraDice
                     };
                     var weaponCombatAction = megatonQEffect.Owner.CreateStrike(item, -1, strikeModifiers);
-                    weaponCombatAction.Name = "Unstable Megaton Strike";
+                    weaponCombatAction.Name = "Megaton Strike (Unstable)";
                     weaponCombatAction.Illustration = new SideBySideIllustration(weaponCombatAction.Illustration, IllustrationName.StarHit);
                     weaponCombatAction.ActionCost = 2;
                     weaponCombatAction.Traits.AddRange([Trait.Basic, UnstableTrait]);
@@ -2301,6 +2307,7 @@ namespace Inventor
                     {
                         await MakeUnstableCheck(user);
                     });
+                    weaponCombatAction.WithGoodness((_, _, _) => AIConstants.BASICALLY_NEVER);
                     return weaponCombatAction;
                 };
             })
@@ -2348,7 +2355,7 @@ namespace Inventor
                                 AdditionalWeaponDamageDice = extraDice
                             };
                             var weaponCombatAction = companion.CreateStrike(item, -1, strikeModifiers);
-                            weaponCombatAction.Name = "Unstable Megaton Strike";
+                            weaponCombatAction.Name = "Megaton Strike (Unstable)";
                             weaponCombatAction.Illustration = new SideBySideIllustration(weaponCombatAction.Illustration, IllustrationName.StarHit);
                             weaponCombatAction.ActionCost = 2;
                             weaponCombatAction.Traits.AddRange([Trait.Basic, UnstableTrait]);
@@ -3585,6 +3592,45 @@ namespace Inventor
             yield return ArchetypeFeats.DuplicateFeatAsArchetypeFeat(paragonCompanionFeat, InventorTrait, 12);
 
             #endregion
+
+            #region Mirror Entity
+
+            RegisterClassTemplate(InventorTrait, MirrorEntityBaseStatblock.Fighter, creature =>
+            {
+                creature.Abilities.Intelligence = 6;
+                creature.Skills.Set(Skill.Crafting, 31);
+                creature.WithFeat(tamperFeat);
+                creature.WithFeat(searingRestorationFeat);
+                creature.WithFeat(megatonStrikeFeat);
+                creature.WithFeat(distractingExplosionFeat);
+                creature.WithFeat(unstableRedundanciesFeat);
+                creature.AddQEffect(new()
+                {
+                    ProvideMainAction = (QEffect explodeQEffect) =>
+                    {
+                        return new SubmenuPossibility(IllustrationName.BurningHands, "Explode")
+                        {
+                            Subsections =
+                            {
+                                new PossibilitySection("Explode")
+                                {
+                                    Possibilities =
+                                        [(ActionPossibility)CreateExplodeAction("5-Foot Explode", explodeQEffect.Owner, 1, DamageKind.Fire),
+                                        (ActionPossibility)CreateExplodeAction("10-Foot Explode", explodeQEffect.Owner, 2, DamageKind.Fire),
+                                        (ActionPossibility)CreateExplodeAction("15-Foot Explode", explodeQEffect.Owner, 3, DamageKind.Fire)]
+                                }
+                            }
+                        }.WithPossibilityGroup("Unstable");
+                    }
+                });
+
+                creature.HeldItems.Clear();
+                creature.HeldItems.Add(Items.CreateNew(ItemName.Longsword).WithModificationRune(ItemName.WeaponPotencyRunestone2).WithModificationRune(ItemName.GreaterStrikingRunestone)
+                    .WithModificationRune(ItemName.FrostRunestoneGreater)
+                    .WithModificationRune(ItemName.FlamingRunestoneGreater));
+            });
+
+            #endregion
         }
 
         #region Construct Companion Support Methods
@@ -3955,6 +4001,7 @@ namespace Inventor
                 .WithSoundEffect(SfxName.Fireball)
                 .WithProjectileCone(VfxStyle.BasicProjectileCone(IllustrationName.BurningHands))
                 .WithSavingThrow(new SavingThrow(Defense.Reflex, inventor.ClassDC(InventorTrait)))
+                .WithGoodnessAgainstEnemy((_, user, _) => DiceFormula.FromText($"{(user.Level > 2 ? user.Level : 2)}").ExpectedValue)
                 .WithEffectOnEachTarget(async (CombatAction explode, Creature user, Creature target, CheckResult result) =>
                 {
                     await CommonSpellEffects.DealBasicDamage(explode, user, target, result, user.Level == 1 ? "2d6" : user.Level + "d6", damageKind);
