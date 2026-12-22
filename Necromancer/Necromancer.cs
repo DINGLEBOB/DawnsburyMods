@@ -40,6 +40,7 @@ using Dawnsbury.IO;
 using Dawnsbury.Modding;
 using Microsoft.Xna.Framework;
 using System.Text;
+using static Dawnsbury.Core.StatBlocks.Monsters.L15.MirrorEntity;
 
 namespace Necromancer
 {
@@ -337,7 +338,7 @@ namespace Necromancer
                                             var enemy = effect.Owner;
                                             var necromancer2 = effect.Source;
 
-                                            if (necromancer2 == null || creature.DistanceTo(necromancer) > 12 || necromancer.HasLineOfEffectTo(creature.Occupies) >= CoverKind.Blocked)
+                                            if (necromancer2 == null || creature.DistanceTo(necromancer2) > 12 || necromancer2.HasLineOfEffectTo(creature.Occupies) >= CoverKind.Blocked || creature.HasTrait(ThrallTrait))
                                             {
                                                 return;
                                             }
@@ -380,6 +381,14 @@ namespace Necromancer
                                                             if (enemy.HasTrait(Trait.Large))
                                                             {
                                                                 traits = [Trait.Large];
+                                                            }
+                                                            else if (enemy.HasTrait(Trait.Huge))
+                                                            {
+                                                                traits = [Trait.Huge];
+                                                            }
+                                                            else if (enemy.HasTrait(Trait.Gargantuan))
+                                                            {
+                                                                traits = [Trait.Gargantuan];
                                                             }
 
                                                             necromancer2.Battle.SpawnCreature(CreateThrall(necromancer2, necromancer2.MaximumSpellRank, traits: traits), necromancer2.OwningFaction, tileToSpawnIn);
@@ -427,6 +436,7 @@ namespace Necromancer
                                 ShortDescription = "Destroy one of your thralls within 30 feet of you to regain 1 Focus Point."
                             }
                             .WithActionCost(0)
+                            .WithGoodness((_, user, _) => user.Spellcasting != null && user.Spellcasting.FocusPoints == 0 && user.Actions.ActionsLeft >= 3 ? AIConstants.ALWAYS : AIConstants.NEVER)
                             .WithEffectOnEachTarget(async (action, user, target, result) =>
                             {
                                 if (user.Spellcasting != null && user.Spellcasting.FocusPoints < user.Spellcasting.FocusPointsMaximum)
@@ -856,7 +866,7 @@ namespace Necromancer
                 .WithPrerequisite(familiarFeat, "Familiar")
                 .WithOnSheet(delegate (CalculatedCharacterSheetValues values)
                 {
-                    if (values.Tags.TryGetValue("CombatFamiliar", out object value) && value is FamiliarTag familiarTag)
+                    if (values.Tags.TryGetValue("CombatFamiliar", out var value) && value is FamiliarTag familiarTag)
                     {
                         familiarTag.FamiliarAbilities += 2;
                     }
@@ -884,7 +894,7 @@ namespace Necromancer
                 .WithRulesBlockForCombatAction((creature) => new CombatAction(creature, IllustrationName.Shield, "Body Shield", [NecromancerTrait], "{b}Trigger{/b} A creature targets you with an attack, and you can see the attacker.\n{b}Requirement{/b} You are adjacent to at least one of your thralls.\n\n{b}Effect{/b} The thrall grants you a +2 circumstance bonus to AC against the triggering attack. If the attack still hits, you gain resistance to the triggering attack’s damage equal to your level. Regardless of the result, the thrall is destroyed.", Target.Self()).WithActionCost(-2))
                 .WithOnCreature((Creature creature) =>
                 {
-                    creature.AddQEffect(new("Body Shield", "You can use your reaction to throw a thrall in front of you to gain a +2 circumstance bonus against an attack.")
+                    creature.AddQEffect(new("Body Shield", "You can use your reaction to throw a thrall in front of you to gain a +2 circumstance bonus against an attack. If the attack still hits, you gain resistance to the triggering attack’s damage equal to your level.")
                     {
                         YouAreTargeted = async (QEffect effect, CombatAction action) =>
                         {
@@ -2447,6 +2457,27 @@ namespace Necromancer
                 });
 
             #endregion
+
+            #region Mirror Entity
+
+            RegisterClassTemplate(NecromancerTrait, MirrorEntityBaseStatblock.SpellcasterOccultPrepared, creature =>
+            {
+                if (creature.Spellcasting != null && creature.Spellcasting.GetSourceByOrigin(NecromancerTrait) != null)
+                {
+                    creature.Spellcasting.GetSourceByOrigin(NecromancerTrait)!.Spells.RemoveAll((spell) => spell.SpellId == SpellId.Maze || spell.SpellId == SpellId.ShadowRaid || spell.SpellId == SpellId.ChromaticRay);
+                    creature.Spellcasting.GetSourceByOrigin(NecromancerTrait)!.WithSpells(null, null, null, null, null, null, null, [NecromancerSpells[NecromancerSpell.CreateThrall], NecromancerSpells[NecromancerSpell.DeadWeight], NecromancerSpells[NecromancerSpell.NecroticBomb], SpellId.ChillTouch]);
+                }
+                creature.WithFocusPoints(3);
+
+                creature.WithFeat(puppeteerFeat);
+                creature.WithFeat(fleshMagicianFeat);
+
+                creature.WithFeat(bodyShieldFeat);
+                creature.WithFeat(thickSkinFeat);
+                creature.WithFeat(instictualCreationFeat);
+            });
+
+            #endregion
         }
 
         #region Focus Spells
@@ -2489,7 +2520,10 @@ namespace Necromancer
                     await KillThrall(target);
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -2559,7 +2593,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -2685,7 +2722,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -2730,7 +2770,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -2828,7 +2871,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -2845,7 +2891,30 @@ namespace Necromancer
                     "You either create 2 thralls in unoccupied squares within range or create 1 thrall and immediately Command that Thrall.",
                     Target.Self(), 0, null)
                 .WithActionCost(1)
-                .WithEffectOnSelf(async delegate (CombatAction spell, Creature user)
+                .WithGoodness((_, user, _) =>
+                {
+                    var damage = DiceFormula.FromText($"{1 + ((user.MaximumSpellRank - 1) / 2)}d6", null).ExpectedValue;
+
+                    var thralls = GetAllThralls(user);
+
+                    if (user.Battle.AllCreatures.Count((creature) => creature.HasEffect(SummonedThrallID) && creature.FriendOf(user)) >= 20)
+                    {
+                        return AIConstants.BASICALLY_NEVER;
+                    }
+
+                    if (thralls.Count < 4 && user.Actions.ActionsLeft >= 3)
+                    {
+                        return damage * 2.0f;
+                    }
+
+                    if (thralls.Count > 4)
+                    {
+                        return user.Actions.AttackedThisManyTimesThisTurn > 1 ? damage / 6 : damage / 3;
+                    }
+
+                    return user.Actions.AttackedThisManyTimesThisTurn > 1 ? damage / 2 : damage;
+                })
+                .WithEffectOnSelf(async (CombatAction spell, Creature user) =>
                 {
                     var identifier = Guid.NewGuid();
 
@@ -2867,7 +2936,8 @@ namespace Necromancer
                         }
                     }
 
-                    if (puppeteer)
+                    //Only prompt if the necromancer is controlled by a human. This is relevant for the mirror entity encounter.
+                    if (puppeteer && user.OwningFaction.IsControlledByHumanUser)
                     {
                         if (await user.Battle.GameLoop.FullCast(createThrallCombatAction))
                         {
@@ -2973,12 +3043,25 @@ namespace Necromancer
                     $"The target thrall launches itself at a creature within 15 feet, and the target must attempt a Fortitude saving throw. The target thrall is destroyed. {S.FourDegreesOfSuccess("The target is unaffected.", "The target is off-guard for 1 round.", "The target slowed 1 and off-guard for 1 round.", "The target is slowed 2 and off-guard for 1 round.")}",
                     CreateThrallTarget(6), 1, null)
                 .WithActionCost(2)
+                .WithGoodness((_, user, thrall) =>
+                {
+                    float goodness = AIConstants.NEVER;
+
+                    foreach (var enemy in user.Battle.AllCreatures.Where((cre) => cre.EnemyOf(user) && cre.DistanceTo(thrall) <= 3))
+                    {
+                        var targetGoodness = user.AI.Slow(enemy, 1);
+                        goodness = targetGoodness > goodness ? targetGoodness : goodness;
+                    }
+
+                    return goodness;
+                })
                 .WithEffectOnEachTarget(async delegate (CombatAction spell, Creature user, Creature target, CheckResult _)
                 {
                     var commandThrallToDeadWeightAction = new CombatAction(target, spell.Illustration, "Dead Weight", [Trait.Spell, Trait.Occult, Trait.Transmutation, NecromancerTrait], "", Target.Ranged(3))
                     .WithActionCost(0)
                     .WithSoundEffect(SfxName.RaiseShield)
                     .WithSavingThrow(new(Defense.Fortitude, spell.SpellcastingSource?.GetSpellSaveDC(spell) ?? 0))
+                    .WithGoodnessAgainstEnemy((_, user, target) => user.AI.Slow(target, 1))
                     .WithEffectOnEachTarget(async (CombatAction action, Creature user2, Creature target2, CheckResult result) =>
                     {
                         if (result == CheckResult.Success)
@@ -3012,7 +3095,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -3062,7 +3148,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -3128,7 +3217,10 @@ namespace Necromancer
                     await KillThrall(target);
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -3191,7 +3283,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -3209,6 +3304,26 @@ namespace Necromancer
                     CreateThrallTarget(6), 1, null)
                 .WithActionCost(2)
                 .WithHeighteningOfDamageEveryLevel(spellLevel, 1, inCombat, "1d12")
+                .WithGoodness((_, user, thrall) =>
+                {
+                    var goodness = 0.0f;
+
+                    var expectedDamage = DiceFormula.FromText($"{spellLevel}d12").ExpectedValue;
+
+                    foreach (var enemy in user.Battle.AllCreatures.Where((cre) => cre.EnemyOf(user) && cre.DistanceTo(thrall) <= 2))
+                    {
+                        if (!enemy.HasTrait(ThrallTrait))
+                        {
+                            goodness += user.AI.DealDamageWithBasicSave(CombatAction.CreateSimple(user, "Necrotic Bomb"), new SavingThrow(Defense.Fortitude, user.Spellcasting!.PrimarySpellcastingSource!.GetSpellSaveDC()), 0, enemy, expectedDamage);
+                        }
+                        else
+                        {
+                            goodness += 1.0f;
+                        }
+                    }
+
+                    return goodness;
+                })
                 .WithEffectOnEachTarget(async delegate (CombatAction spell, Creature user, Creature target, CheckResult _)
                 {
                     var commandThrallToTakeAction = new CombatAction(target, spell.Illustration, "Necrotic Bomb", [Trait.Spell, Trait.Occult, Trait.Necromancy, NecromancerTrait], "", Target.SelfExcludingEmanation(2))
@@ -3249,7 +3364,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -3368,7 +3486,10 @@ namespace Necromancer
                     }
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -3540,7 +3661,10 @@ namespace Necromancer
                     target.RemoveAllQEffects((ef) => ef.Name == "ThrallChargeDamage");
                 });
 
-                mainSpell.ProjectileCount = 0;
+                if (mainSpell.VfxStyle != null)
+                {
+                    mainSpell.VfxStyle.ProjectileCount = 0;
+                }
 
                 return mainSpell;
             });
@@ -3955,6 +4079,7 @@ namespace Necromancer
 
             return new CombatAction(creature, IllustrationName.Command, "Command Thrall", [Trait.Basic, Trait.Concentrate, Trait.Occult, NecromancerTrait, Trait.UnaffectedByConcealment], "Command a thrall to take an action.", target)
                 .WithActionCost(1)
+                .WithGoodness((_, _, target) => target.Neighbours.Creatures.Any((cre) => cre.EnemyOf(target)) ? AIConstants.ALWAYS : AIConstants.EXTREMELY_PREFERRED)
                 .WithEffectOnEachTarget(async (action, user, target, result) =>
                 {
                     var conglomerate = !target.QEffects.All((qEffect) => qEffect.Name == null || !qEffect.Name.StartsWith("Conglomerate of Limbs"));
@@ -4061,7 +4186,9 @@ namespace Necromancer
                 },
                 StateCheck = (QEffect effect) =>
                 {
-                    if (effect.Owner.HP <= 0)
+                    var necromancer = GetNecromancer(effect.Owner);
+
+                    if (effect.Owner.HP <= 0 || !effect.Owner.Battle.AllCreatures.Contains(necromancer))
                     {
                         foreach (var e in effect.Owner.QEffects.ToList())
                         {
@@ -4074,7 +4201,7 @@ namespace Necromancer
                         effect.Owner.Battle.RemoveCreatureFromGame(effect.Owner);
                         effect.Owner.Battle.Corpses.Remove(effect.Owner);
                     }
-                    
+
                     foreach (Creature creature in effect.Owner.Battle.AllCreatures)
                     {
                         creature.AddQEffect(new(ExpirationCondition.Ephemeral)
