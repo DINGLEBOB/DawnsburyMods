@@ -1377,9 +1377,9 @@ namespace Inventor
                     });
                 });
 
-            yield return new Feat(extensibleWeaponFeat, "You've found a way to construct your weapon so that it can extend while leaving its balance unchanged.", "The melee weapon in your left hand at the start of combat gainst the reach trait. If it already had the reach trait, it increases your reach by an additional 10 feet, instead of the usual additional 5 feet.", new() { modificationTrait, revolutionaryModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
+            yield return new Feat(extensibleWeaponFeat, "You've found a way to construct your weapon so that it can extend while leaving its balance unchanged.", "The melee weapon in your left hand at the start of combat gains the reach trait. If it already had the reach trait, it increases your reach by an additional 10 feet, instead of the usual additional 5 feet.", new() { modificationTrait, revolutionaryModificationTrait, weaponTrait }, null).WithOnCreature(delegate (Creature creature)
             {
-                creature.AddQEffect(new("Extensible Weapon", "The melee weapon in your left hand at the start of combat gainst the reach trait. If it already had the reach trait, it increases your reach by an additional 10 feet, instead of the usual additional 5 feet.")
+                creature.AddQEffect(new("Extensible Weapon", "The melee weapon in your left hand at the start of combat gains the reach trait. If it already had the reach trait, it increases your reach by an additional 10 feet, instead of the usual additional 5 feet.")
                 {
                     StartOfCombat = async delegate (QEffect effect)
                     {
@@ -1721,9 +1721,14 @@ namespace Inventor
                                     .WithActionCost(1)
                                     .WithSoundEffect(SfxName.Trip)
                                     .WithActiveRollSpecification(new ActiveRollSpecification(Checks.SkillCheck(Skill.Crafting), Checks.DefenseDC(Defense.Reflex)))
-                                    .WithGoodnessAgainstEnemy((_, user, target) => target.QEffects.Any((eff) => eff.Name == "Armor Tampered With") ? AIConstants.NEVER : target.AiLevelMinimum1 * 2.0f)
+                                    .WithGoodnessAgainstEnemy((_, user, target) => target.QEffects.Any((eff) => eff.Name == "Armor Tampered With" || eff.Name == "Armor Critically Tampered With") ? AIConstants.NEVER : target.AiLevelMinimum1 * 2.0f)
                                     .WithEffectOnEachTarget(async delegate (CombatAction tamper, Creature user, Creature target, CheckResult result)
                                     {
+                                        if (target.QEffects.Any((eff) => eff.Name == "Armor Tampered With" || eff.Name == "Armor Critically Tampered With"))
+                                        {
+                                            return;
+                                        }
+
                                         var effect = QEffect.FlatFooted("Armor Tampered With");
                                         effect.Illustration = new SideBySideIllustration(IllustrationName.Trip, IllustrationName.BadArmor);
                                         effect.Owner = target;
@@ -1767,9 +1772,14 @@ namespace Inventor
                                     .WithActionCost(1)
                                     .WithSoundEffect(SfxName.Trip)
                                     .WithActiveRollSpecification(new ActiveRollSpecification(Checks.SkillCheck(Skill.Crafting), Checks.DefenseDC(Defense.Reflex)))
-                                    .WithGoodnessAgainstEnemy((_, user, target) => target.QEffects.Any((eff) => eff.Name == "Weapon Tampered With") ? AIConstants.NEVER : target.AiLevelMinimum1 * 2.0f)
+                                    .WithGoodnessAgainstEnemy((_, user, target) => target.QEffects.Any((eff) => eff.Name == "Weapon Tampered With" || eff.Name == "Weapon Critically Tampered With") ? AIConstants.NEVER : target.AiLevelMinimum1 * 2.0f)
                                     .WithEffectOnEachTarget(async delegate (CombatAction tamper, Creature user, Creature target, CheckResult result)
                                     {
+                                        if (target.QEffects.Any((eff) => eff.Name == "Weapon Tampered With" || eff.Name == "Weapon Critically Tampered With"))
+                                        {
+                                            return;
+                                        }
+
                                         var effect = new QEffect()
                                         {
                                             Name = "Weapon Tampered With",
@@ -2767,7 +2777,7 @@ namespace Inventor
 
             #region Level 10 Feats
 
-            yield return new TrueFeat(distractingExplosionFeat, 10, "Your enemies think they can concentrate on something else while you’re nearby? Oh, you’ll give them a distraction, all right!", "Make a melee Strike against the triggering creature with a weapon or unarmed attack that is benefiting from your offensive boost. This Strike doesn’t count toward your multiple attack penalty, and your multiple attack penalty doesn’t apply to this Strike.\n\n{b}Unstable Function{/b} You pull out all the stops to create an explosive distraction. Add the unstable trait to Distracting Explosion. If the attack hits, you disrupt the triggering concentrate action.\n\n{b}Special{/b} If your innovation is a minion, it takes this reaction instead of you, even though minions can’t normally take reactions or act when it’s not their turn. It uses your reaction for the turn to do so.", [InventorTrait, Trait.ClassFeat])
+            yield return new TrueFeat(distractingExplosionFeat, 10, "Your enemies think they can concentrate on something else while you’re nearby? Oh, you’ll give them a distraction, all right!", "{b}Trigger{/b} A creature within your reach uses a concentrate action.\n\nMake a melee Strike against the triggering creature with a weapon or unarmed attack that is benefiting from your offensive boost. This Strike doesn’t count toward your multiple attack penalty, and your multiple attack penalty doesn’t apply to this Strike.\n\n{b}Unstable Function{/b} You pull out all the stops to create an explosive distraction. Add the unstable trait to Distracting Explosion. If the attack hits, you disrupt the triggering concentrate action.\n\n{b}Special{/b} If your innovation is a minion, it takes this reaction instead of you, even though minions can’t normally take reactions or act when it’s not their turn. It uses your reaction for the turn to do so.", [InventorTrait, Trait.ClassFeat])
                 .WithActionCost(-2)
                 .WithOnCreature(delegate (Creature creature)
                 {
@@ -2785,7 +2795,7 @@ namespace Inventor
                         StandStill = false,
                         StrikeAndReactionTraits = [Trait.ReactiveAttack],
                         NumberOfStrikes = 1,
-                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false
+                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate)
                     };
 
                     creature.AddQEffect(AttackOfOpportunity(attackOfOpportunityMechanics));
@@ -2794,12 +2804,12 @@ namespace Inventor
                     {
                         Name = "Distracting Explosion (Unstable)",
                         Description = "When a creature within your reach uses a concentrate action, you can use your reaction to make a melee strike against that creature. On a success, you disrupt that action.",
-                        RestrictToOnlyAgainstWhom = (effect, _) => effect.Owner.HasEffect(UsedUnstableID) ? false : true,
+                        RestrictToOnlyAgainstWhom = (effect, _) => !effect.Owner.HasEffect(UsedUnstableID),
                         OverheadName = "distracting explosion",
                         StandStill = false,
                         StrikeAndReactionTraits = [Trait.ReactiveAttack],
                         NumberOfStrikes = 1,
-                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate) ? true : false,
+                        Provokes = (_, _, action) => action.HasTrait(Trait.Concentrate),
                         AdditionalEffectOnTarget = async (effect, mechanics, provokingAction, reaction, target, result) =>
                         {
                             if (result >= CheckResult.Success)
@@ -3311,7 +3321,7 @@ namespace Inventor
 
             #region Level 14 Feats
 
-            yield return new TrueFeat(explosiveManeuverFeat, 14, "Thanks to a hidden experimental feature you built into your weapon, your weapon explosively deploys levers, tangling hooks, or similar mechanisms to provide significant assistance when you perform a combat maneuver.", "{b}Requirement{/b} Your last action was a successful Strike against a foe using your innovation, and you innovation has the Disarm, Shove, or Trip traits.\n\n{b}Effect{/b} You Disarm, Shove, or Trip the same foe as your previous successful Strike. This neither applies nor counts toward your multiple attack penalty.", [InventorTrait, Trait.Manipulate, Trait.ClassFeat])
+            yield return new TrueFeat(explosiveManeuverFeat, 14, "Thanks to a hidden experimental feature you built into your weapon, your weapon explosively deploys levers, tangling hooks, or similar mechanisms to provide significant assistance when you perform a combat maneuver.", "{b}Requirement{/b} Your last action was a successful Strike against a foe using your innovation and youR innovation has the Disarm, Shove, or Trip traits.\n\n{b}Effect{/b} You Disarm, Shove, or Trip the same foe as your previous successful Strike. This neither applies nor counts toward your multiple attack penalty.", [InventorTrait, Trait.Manipulate, Trait.ClassFeat])
                 .WithActionCost(1)
                 .WithPrerequisite((CalculatedCharacterSheetValues values) => values.AllFeatNames.Contains(weaponInnovationFeatName), "You must have a weapon innovation.")
                 .WithOnCreature((creature) =>
