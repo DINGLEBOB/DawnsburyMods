@@ -793,7 +793,7 @@ namespace Shifter
                     });
                 });
 
-            yield return new TrueFeat(treeFormFeat, 1, "Your skin turns into bark as you take on the aspects of a tree.", "You can Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain resistence to bludgeoning and piercing damage equal to 1 + one quarter of your level.\n\n    4. You gain the Log Roll apex action.", [FormTrait]) { }
+            yield return new TrueFeat(treeFormFeat, 1, "Your skin turns into bark as you take on the aspects of a tree.", "You can Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain resistance to bludgeoning and piercing damage equal to 1 + one quarter of your level.\n\n    4. You gain the Log Roll apex action.", [FormTrait]) { }
                 .WithIllustration(IllustrationName.Tree1)
                 .WithRulesBlockForCombatAction(LogRoll)
                 .WithOnCreature((Creature featUser) =>
@@ -807,7 +807,7 @@ namespace Shifter
                                 return null;
                             }
                             
-                            return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.Tree1, "Tree Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain resistence to bludgeoning and piercing damage equal to 1 + one quarter of your level.\n\n    4. You gain the Log Roll apex action.", Target.Self())
+                            return ((ActionPossibility)new CombatAction(qEffect.Owner, IllustrationName.Tree1, "Tree Form", [ShifterTrait, Trait.Morph, ShiftTrait], "You Shift into tree form. While in tree form, you gain the following benefits:\n\n    1. You can make slam unarmed attacks that deal 1d8 bludgeoning damage and have the sweep trait.\n\n    2. You can use an action to Raise your Arm, gaining a +2 circumstance bonus to AC until your next turn or until you leave tree form.\n\n    3. You gain resistance to bludgeoning and piercing damage equal to 1 + one quarter of your level.\n\n    4. You gain the Log Roll apex action.", Target.Self())
                                 { ShortDescription = "Your skin turns into bark as you take on the aspects of a tree." }
                                 .WithActionCost(1)
                                 .WithSoundEffect(SfxName.AuraExpansion)
@@ -1583,7 +1583,7 @@ namespace Shifter
 
                             var user = effect.Owner;
 
-                            user.AddQEffect(new QEffect("Resilient Shift", $"You have resistence {user.Level / 2} to physical damage.", ExpirationCondition.ExpiresAtStartOfSourcesTurn, user, IllustrationName.Shield));
+                            user.AddQEffect(new QEffect("Resilient Shift", $"You have resistance {user.Level / 2} to physical damage.", ExpirationCondition.ExpiresAtStartOfSourcesTurn, user, IllustrationName.Shield));
                             user.AddQEffect(QEffect.DamageResistance(DamageKind.Bludgeoning, user.Level / 2).WithExpirationAtStartOfOwnerTurn());
                             user.AddQEffect(QEffect.DamageResistance(DamageKind.Piercing, user.Level / 2).WithExpirationAtStartOfOwnerTurn());
                             user.AddQEffect(QEffect.DamageResistance(DamageKind.Slashing, user.Level / 2).WithExpirationAtStartOfOwnerTurn());
@@ -2186,7 +2186,7 @@ namespace Shifter
                     .WithProjectileCone(VfxStyle.BasicProjectileCone(IllustrationName.Demoralize))
                     .WithEffectOnEachTarget(async (CombatAction hyenaCackle, Creature user, Creature target, CheckResult result) =>
                     {
-                        if (result == CheckResult.Success)
+                        if (result == CheckResult.Success && user.Level >= 5)
                         {
                             target.AddQEffect(new QEffect("Hyena Cackle", "You have a -1 status penalty to attack rolls.", ExpirationCondition.ExpiresAtEndOfYourTurn, user, IllustrationName.Frightened)
                             {
